@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АПАЧИ — Обратный инжиниринг</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f; --surface: #111418; --surface2: #181c22;
+    --border: #22282f; --accent: #f97316; --accent2: #3b82f6;
+    --green: #22c55e; --red: #ef4444;
+    --text: #e2e8f0; --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(249,115,22,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(249,115,22,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none;
+  }
+  .title-font { font-family: 'Bebas Neue', sans-serif; }
+  .nav-item { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid transparent; transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .inp {
+    width: 100%;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 2px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 8px 12px; outline: none; transition: border-color 0.15s;
+  }
+  .inp:focus { border-color: rgba(249,115,22,0.5); }
+  .inp-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; text-transform: uppercase; }
+
+  .sel-inp {
+    width: 100%;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 2px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 8px 12px; outline: none; transition: border-color 0.15s; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2364748b' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  .sel-inp:focus { border-color: rgba(249,115,22,0.5); }
+
+  .tier-btn {
+    flex: 1; padding: 7px 4px; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; text-align: center;
+  }
+  .tier-btn.sel { border-color: var(--accent2); color: var(--accent2); background: rgba(59,130,246,0.08); }
+
+  .iso-btn {
+    width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    transition: all 0.15s; border-radius: 2px;
+  }
+  .iso-btn.sel { border-color: var(--accent2); color: var(--accent2); background: rgba(59,130,246,0.1); }
+
+  .toggle-btn {
+    flex: 1; padding: 7px 8px; font-size: 10px; letter-spacing: 0.06em;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; text-align: center;
+  }
+  .toggle-btn.sel { border-color: var(--green); color: var(--green); background: rgba(34,197,94,0.08); }
+
+  .section-label {
+    font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 20px;
+  }
+
+  .step-badge {
+    width: 22px; height: 22px; border-radius: 2px; background: var(--accent2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+
+  .result-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 2px; padding: 16px;
+  }
+
+  .btn-primary {
+    padding: 11px 24px; background: var(--accent); color: #000;
+    border: none; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; border-radius: 2px; white-space: nowrap;
+  }
+  .btn-primary:hover { background: #fb923c; }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+  .btn-save {
+    padding: 11px 24px; background: var(--green); color: #000;
+    border: none; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; border-radius: 2px; white-space: nowrap;
+  }
+  .btn-save:hover { background: #16a34a; }
+
+  .btn-ghost {
+    padding: 11px 24px; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    transition: all 0.15s; border-radius: 2px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  .formula-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 2px;
+    padding: 10px 14px; margin-bottom: 8px;
+  }
+  .formula-label { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+  .formula-val { font-size: 1.5rem; font-family: 'Bebas Neue', sans-serif; color: var(--accent); }
+
+  .impact-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--green) 0%, var(--accent) 50%, var(--red) 100%);
+    outline: none; cursor: pointer;
+  }
+  .impact-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 2px;
+    background: var(--text); border: 2px solid var(--accent); cursor: pointer;
+  }
+
+  .prim-row {
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 2px;
+    margin-bottom: 4px; font-size: 11px; display: flex; align-items: center; gap: 8px;
+  }
+  .prim-badge { font-size: 9px; padding: 1px 5px; border-radius: 1px; }
+
+  .prim-type-btn {
+    flex: 1; padding: 7px 4px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; text-align: center;
+  }
+  .prim-type-btn.sel { border-color: var(--accent); color: var(--accent); background: rgba(249,115,22,0.08); }
+
+  .lock-overlay {
+    position: absolute; inset: 0; background: rgba(10,12,15,0.75);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; border-radius: 2px; backdrop-filter: blur(2px);
+    z-index: 10;
+  }
+
+  canvas { display: block; background: #0d1117; border-radius: 2px; }
+
+  /* Notification */
+  .notif {
+    position: fixed; top: 60px; right: 24px; z-index: 100;
+    padding: 12px 20px; border-radius: 2px; font-size: 11px; letter-spacing: 0.08em;
+    display: none; align-items: center; gap: 10px;
+  }
+  .notif.show { display: flex; }
+  .notif.success { background: rgba(34,197,94,0.15); border: 1px solid var(--green); color: var(--green); }
+  .notif.error { background: rgba(239,68,68,0.1); border: 1px solid var(--red); color: #fca5a5; }
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<!-- NAV -->
+<nav style="background: var(--surface); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1600px; margin: 0 auto; padding: 0 24px;">
+    <div style="display: flex; align-items: center; height: 48px; gap: 32px;">
+      <div style="display: flex; align-items: center; gap: 10px; cursor:pointer" onclick="location.href='index.html'">
+        <div style="width: 28px; height: 28px; background: var(--accent); display: flex; align-items: center; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 14L8 2L14 14H2Z" fill="#000"/></svg>
+        </div>
+        <span class="title-font" style="font-size: 1.4rem;">АПАЧИ</span>
+      </div>
+      <div style="display: flex; align-items: center; border-left: 1px solid var(--border); padding-left: 24px;">
+        <span class="nav-item" onclick="location.href='index.html'">Дашборд</span>
+        <span class="nav-item" onclick="location.href='contour.html'">Построитель</span>
+        <span class="nav-item" onclick="location.href='params.html'">Параметры</span>
+        <span class="nav-item" onclick="location.href='results.html'">Результаты</span>
+        <span class="nav-item" onclick="location.href='database.html'">База кейсов</span>
+        <span class="nav-item active">Обратный инжиниринг</span>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+        <!-- Admin toggle -->
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:10px;color:var(--muted);">Режим:</span>
+          <button id="admin-btn" onclick="toggleAdmin()" style="padding:4px 12px;font-size:10px;font-family:'JetBrains Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;border-radius:2px;transition:all 0.15s;">
+            🔒 ADMIN
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div style="max-width: 1600px; margin: 0 auto; padding: 24px;">
+
+  <!-- PAGE HEADER -->
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="width:52px;height:52px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);border-radius:2px;display:flex;align-items:center;justify-content:center;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.5">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="title-font" style="font-size:2rem;color:var(--accent2);letter-spacing:0.05em;">Обратный инжиниринг</h1>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">Калибровка базы данных</div>
+      </div>
+    </div>
+    <!-- Steps guide -->
+    <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:2px;overflow:hidden;">
+      <div id="step-ind-1" style="padding:8px 16px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;background:rgba(59,130,246,0.12);color:var(--accent2);border-right:1px solid var(--border);">● ШАГ 1 — ДАННЫЕ</div>
+      <div id="step-ind-2" style="padding:8px 16px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);border-right:1px solid var(--border);">○ ШАГ 2 — РАСХОД</div>
+      <div id="step-ind-3" style="padding:8px 16px;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">○ ШАГ 3 — СОХРАНЕНИЕ</div>
+    </div>
+  </div>
+
+  <!-- DESCRIPTION ROW -->
+  <div style="background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2);border-radius:2px;padding:14px 20px;margin-bottom:24px;font-size:12px;color:var(--muted);line-height:1.7;">
+    Введите данные реальных обработок — параметры станка, режимы, геометрию и <strong style="color:var(--text);font-weight:700;">фактический расход пластин</strong>.
+    Алгоритм вычислит эталонную стойкость и сохранит кейс в базу.
+    <span style="color:rgba(239,68,68,0.8);margin-left:8px;">Запись в базу — только для администратора.</span>
+  </div>
+
+  <!-- STEPS LIST (collapsed info) -->
+  <div style="display:flex;flex-direction:column;gap:0;margin-bottom:28px;border:1px solid var(--border);border-radius:2px;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);">
+      <div class="step-badge">1</div>
+      <span style="font-size:12px;">Ввести параметры прошедшей обработки</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);">
+      <div class="step-badge">2</div>
+      <span style="font-size:12px;">Указать фактический расход пластин (шт)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;">
+      <div class="step-badge">3</div>
+      <span style="font-size:12px;">Кейс сохраняется в архивную базу</span>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div style="display:grid;grid-template-columns:340px 1fr 300px;gap:16px;align-items:start;">
+
+    <!-- LEFT COLUMN: INSTRUMENT + MACHINE + MATERIAL -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- BLOCK A: INSTRUMENT -->
+      <div class="card">
+        <div class="section-label">Блок А — Инструмент</div>
+        <div style="margin-bottom:10px;">
+          <div class="inp-label">Производитель инструмента</div>
+          <input class="inp" id="r-maker" type="text" placeholder="напр. Sandvik, Korloy, Pramet" oninput="onFormChange()">
+        </div>
+        <div style="margin-bottom:10px;">
+          <div class="inp-label">Артикул пластины (полный)</div>
+          <input class="inp" id="r-article" type="text" placeholder="напр. CNMG 120408-PM GC4325" oninput="onFormChange()">
+        </div>
+        <div>
+          <div class="inp-label">Сплав / покрытие</div>
+          <input class="inp" id="r-grade" type="text" placeholder="напр. GC4325" oninput="onFormChange()">
+        </div>
+      </div>
+
+      <!-- BLOCK B: MACHINE -->
+      <div class="card">
+        <div class="section-label">Блок Б — Оборудование</div>
+        <div style="margin-bottom:10px;">
+          <div class="inp-label">ТИР станка (геополитический класс)</div>
+          <div style="display:flex;gap:4px;">
+            <button class="tier-btn" id="tier-us" onclick="selTier('us')">США/ЕС</button>
+            <button class="tier-btn sel" id="tier-jp" onclick="selTier('jp')">Япония</button>
+            <button class="tier-btn" id="tier-tw" onclick="selTier('tw')">Тайвань</button>
+            <button class="tier-btn" id="tier-cn" onclick="selTier('cn')">Китай</button>
+            <button class="tier-btn" id="tier-su" onclick="selTier('su')">СССР/РФ</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div>
+            <div class="inp-label">Модель станка</div>
+            <input class="inp" id="r-machine" type="text" placeholder="напр. Mazak QTN-200" oninput="onFormChange()">
+          </div>
+          <div>
+            <div class="inp-label">Год выпуска</div>
+            <input class="inp" id="r-year" type="number" placeholder="2018" oninput="onFormChange()">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <div class="inp-label">Биение шпинделя (мм)</div>
+            <input class="inp" id="r-runout" type="number" step="0.001" placeholder="0.005" oninput="onFormChange()">
+          </div>
+          <div>
+            <div class="inp-label">Макс. обороты (об/мин)</div>
+            <input class="inp" id="r-maxrpm" type="number" placeholder="3000" value="3000" oninput="onFormChange()">
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOCK C: MATERIAL -->
+      <div class="card">
+        <div class="section-label">Блок В — Заготовка и материал</div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px;align-items:end;">
+          <div>
+            <div class="inp-label">Марка материала</div>
+            <input class="inp" id="r-material" type="text" placeholder="напр. Сталь 45, AISI 304" oninput="onFormChange()">
+          </div>
+          <div>
+            <div class="inp-label">Группа ISO</div>
+            <div style="display:flex;gap:3px;">
+              <button class="iso-btn sel" id="iso-P" onclick="selISO('P')">P</button>
+              <button class="iso-btn" id="iso-M" onclick="selISO('M')">M</button>
+              <button class="iso-btn" id="iso-K" onclick="selISO('K')">K</button>
+              <button class="iso-btn" id="iso-N" onclick="selISO('N')">N</button>
+              <button class="iso-btn" id="iso-S" onclick="selISO('S')">S</button>
+              <button class="iso-btn" id="iso-H" onclick="selISO('H')">H</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div>
+            <div class="inp-label">Состояние материала</div>
+            <div style="display:flex;">
+              <button class="toggle-btn sel" id="mat-raw" onclick="selMat('raw')">Сырая</button>
+              <button class="toggle-btn" id="mat-hard" onclick="selMat('hard')" style="border-left:none;">Каленая</button>
+            </div>
+          </div>
+          <div>
+            <div class="inp-label">Охлаждение</div>
+            <div style="display:flex;">
+              <button class="toggle-btn sel" id="cool-on" onclick="selCool('on')">С СОЖ</button>
+              <button class="toggle-btn" id="cool-off" onclick="selCool('off')" style="border-left:none;">Всухую</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="inp-label" style="margin-bottom:8px;">
+            Ударная нагрузка &nbsp;
+            <span id="impact-label" style="color:var(--accent);">0–10 (гладкое точение)</span>
+          </div>
+          <input type="range" class="impact-slider" id="r-impact" min="0" max="4" step="1" value="0" oninput="updateImpact()">
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:4px;">
+            <span>0–10</span><span>10–20</span><span>20–30</span><span>30–40</span><span>50+</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CENTER COLUMN: CONTOUR BUILDER + CUTTING PARAMS -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- CONTOUR MINI-BUILDER -->
+      <div class="card">
+        <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Геометрия детали (контур)</span>
+          <div style="display:flex;gap:8px;">
+            <input class="inp" id="r-billet-d" type="number" value="100" placeholder="∅ заготовки" style="width:130px;padding:4px 8px;font-size:11px;" oninput="redrawCanvas()">
+            <input class="inp" id="r-billet-l" type="number" value="150" placeholder="L заготовки" style="width:130px;padding:4px 8px;font-size:11px;" oninput="redrawCanvas()">
+          </div>
+        </div>
+
+        <!-- Primitive add controls -->
+        <div style="display:flex;gap:8px;margin-bottom:10px;align-items:flex-end;">
+          <div style="flex:1;">
+            <div style="display:flex;gap:4px;margin-bottom:6px;">
+              <button class="prim-type-btn sel" id="rb-cyl" onclick="rSelType('cyl')">Цилиндр</button>
+              <button class="prim-type-btn" id="rb-cone" onclick="rSelType('cone')">Конус</button>
+              <button class="prim-type-btn" id="rb-arc" onclick="rSelType('arc')">Дуга</button>
+            </div>
+            <div id="ri-cyl" style="display:flex;gap:6px;">
+              <div style="flex:1;"><div class="inp-label">∅ Диаметр</div><input class="inp" id="rc-d" type="number" placeholder="60"></div>
+              <div style="flex:1;"><div class="inp-label">L Длина</div><input class="inp" id="rc-l" type="number" placeholder="80"></div>
+            </div>
+            <div id="ri-cone" style="display:none;gap:6px;">
+              <div style="flex:1;"><div class="inp-label">∅ Конечный</div><input class="inp" id="rk-d" type="number" placeholder="40"></div>
+              <div style="flex:1;"><div class="inp-label">L Длина</div><input class="inp" id="rk-l" type="number" placeholder="20"></div>
+            </div>
+            <div id="ri-arc" style="display:none;gap:6px;">
+              <div style="flex:1;"><div class="inp-label">R Радиус</div><input class="inp" id="ra-r" type="number" placeholder="15"></div>
+              <div style="flex:1;"><div class="inp-label">∅ Конечный</div><input class="inp" id="ra-d" type="number" placeholder="50"></div>
+              <div style="flex:1;"><div class="inp-label">L по Z</div><input class="inp" id="ra-z" type="number" placeholder="15"></div>
+            </div>
+          </div>
+          <button onclick="rAddPrim()" style="padding:8px 16px;background:var(--accent2);color:#fff;border:none;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;border-radius:2px;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;align-self:flex-end;">+ Добавить</button>
+        </div>
+
+        <!-- Primitive list -->
+        <div id="r-prim-list" style="margin-bottom:10px;min-height:36px;">
+          <div style="font-size:10px;color:var(--muted);text-align:center;padding:10px 0;border:1px dashed var(--border);border-radius:2px;">
+            Добавьте первый элемент контура
+          </div>
+        </div>
+
+        <!-- Canvas -->
+        <div style="position:relative;">
+          <canvas id="r-canvas" style="width:100%;height:200px;border:1px solid var(--border);border-radius:2px;"></canvas>
+          <div style="position:absolute;top:8px;right:8px;display:flex;gap:4px;">
+            <button onclick="rZoomIn()" style="width:24px;height:24px;background:var(--surface2);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:13px;border-radius:2px;">+</button>
+            <button onclick="rZoomOut()" style="width:24px;height:24px;background:var(--surface2);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:13px;border-radius:2px;">−</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOCK D: CUTTING PARAMS -->
+      <div class="card">
+        <div class="section-label">Блок Г — Режимы резания</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;">
+          <div>
+            <div class="inp-label">Vc — Скорость (м/мин)</div>
+            <input class="inp" id="r-vc" type="number" placeholder="напр. 220" oninput="calcFormulas()">
+          </div>
+          <div>
+            <div class="inp-label">f — Подача (мм/об)</div>
+            <input class="inp" id="r-f" type="number" step="0.01" placeholder="напр. 0.25" oninput="calcFormulas()">
+          </div>
+          <div>
+            <div class="inp-label">t — Глубина (мм/ст.)</div>
+            <input class="inp" id="r-t" type="number" step="0.1" placeholder="напр. 2.0" oninput="calcFormulas()">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="formula-box">
+            <div class="formula-label">n (об/мин) при ∅заг</div>
+            <div class="formula-val" id="r-rpm">—</div>
+          </div>
+          <div class="formula-box">
+            <div class="formula-label">Vf — Минут. подача</div>
+            <div class="formula-val" id="r-vf">—</div>
+          </div>
+          <div class="formula-box">
+            <div class="formula-label">MRR (мм³/мин)</div>
+            <div class="formula-val" id="r-mrr">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION ROW -->
+      <div class="card" style="background:rgba(249,115,22,0.04);border-color:rgba(249,115,22,0.2);">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="btn-primary" onclick="runCalc()">⚙ Рассчитать</button>
+          <div style="flex:1;">
+            <div style="font-size:10px;color:var(--muted);">После нажатия алгоритм рассчитает T_рез и V_стружки для введённой геометрии. Затем укажите фактический расход пластин.</div>
+          </div>
+          <button class="btn-ghost" onclick="resetAll()">Сброс</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: RESULT + SAVE -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- BLOCK E: RESULTS -->
+      <div class="card" style="position:relative;">
+        <div class="section-label">Блок Д — Результаты расчёта</div>
+
+        <!-- Lock overlay when not calculated -->
+        <div id="result-lock" class="lock-overlay">
+          <svg width="28" height="28" fill="none" stroke="#64748b" stroke-width="1.5" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;">Сначала нажмите «Рассчитать»</span>
+        </div>
+
+        <div class="result-card" style="margin-bottom:8px;">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.1em;">T — Время резания</div>
+          <div id="r-res-time" class="title-font" style="font-size:2rem;color:var(--accent);">—</div>
+          <div style="font-size:10px;color:var(--muted);">минут</div>
+        </div>
+        <div class="result-card" style="margin-bottom:8px;">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.1em;">V — Объём стружки</div>
+          <div id="r-res-vol" class="title-font" style="font-size:2rem;color:var(--accent);">—</div>
+          <div style="font-size:10px;color:var(--muted);">мм³</div>
+        </div>
+        <div class="result-card">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.1em;">Проходов рассчитано</div>
+          <div id="r-res-passes" class="title-font" style="font-size:2rem;color:var(--accent2);">—</div>
+        </div>
+      </div>
+
+      <!-- BLOCK E2: ACTUAL CONSUMPTION -->
+      <div class="card" style="position:relative;">
+        <div class="section-label">Фактический расход пластин</div>
+
+        <div id="consumption-lock" class="lock-overlay">
+          <svg width="28" height="28" fill="none" stroke="#64748b" stroke-width="1.5" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span style="font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;">Доступно после расчёта</span>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <div class="inp-label">Имя кейса (для архива)</div>
+          <input class="inp" id="r-casename" type="text" placeholder="напр. Вал-шестерня черновая">
+        </div>
+        <div style="margin-bottom:12px;">
+          <div class="inp-label">Деталей на одну кромку (шт)</div>
+          <input class="inp" id="r-actual" type="number" placeholder="напр. 24" style="font-size:1.4rem;height:44px;text-align:center;font-family:'Bebas Neue',sans-serif;" oninput="calcResource()">
+        </div>
+
+        <!-- Calculated resource -->
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:2px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Ресурс кромки (вычислен)</div>
+          <div id="r-resource" class="title-font" style="font-size:1.6rem;color:var(--green);">—</div>
+          <div style="font-size:10px;color:var(--muted);">мм³ / кромка</div>
+        </div>
+
+        <!-- Save area with admin lock -->
+        <div style="position:relative;">
+          <div id="save-lock" style="position:absolute;inset:0;background:rgba(10,12,15,0.7);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:2px;backdrop-filter:blur(2px);z-index:5;">
+            <span style="font-size:18px;">🔒</span>
+            <span style="font-size:10px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;">Только для администратора</span>
+          </div>
+          <button id="save-btn" class="btn-save" style="width:100%;margin-bottom:6px;" onclick="saveCase()">
+            ✓ Сохранить кейс в базу
+          </button>
+          <div style="font-size:9px;color:var(--muted);text-align:center;">
+            Кейс будет добавлен в архивную базу данных
+          </div>
+        </div>
+      </div>
+
+      <!-- LEGEND -->
+      <div class="card" style="padding:14px;">
+        <div style="font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">ТИР коэффициенты</div>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:10px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">США / Европа</span><span style="color:var(--text);">× 1.02</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Япония</span><span style="color:var(--accent2);">× 1.00 (эталон)</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Тайвань</span><span style="color:var(--text);">× 0.97</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Китай</span><span style="color:var(--text);">× 0.94</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">СССР / Россия</span><span style="color:var(--text);">× 0.90</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- STATE ----
+let rPrimitives = [];
+let rActiveType = 'cyl';
+let rZoom = 1;
+let rTier = 'jp';
+let rISO = 'P';
+let rMat = 'raw';
+let rCool = 'on';
+let rCalcDone = false;
+let rAdminMode = false;
+
+const impactLabels = ['0–10 (гладкое точение)', '10–20 (лёгкие удары)', '20–30 (средняя прерывистость)', '30–40 (тяжёлый рез)', '50+ (экстремальный / корка)'];
+
+// ---- TIER ----
+function selTier(t) {
+  rTier = t;
+  ['us','jp','tw','cn','su'].forEach(id => document.getElementById('tier-'+id).classList.toggle('sel', id===t));
+  onFormChange();
+}
+
+// ---- ISO ----
+function selISO(g) {
+  rISO = g;
+  ['P','M','K','N','S','H'].forEach(id => document.getElementById('iso-'+id).classList.toggle('sel', id===g));
+}
+
+// ---- MATERIAL STATE ----
+function selMat(v) {
+  rMat = v;
+  document.getElementById('mat-raw').classList.toggle('sel', v==='raw');
+  document.getElementById('mat-hard').classList.toggle('sel', v==='hard');
+}
+function selCool(v) {
+  rCool = v;
+  document.getElementById('cool-on').classList.toggle('sel', v==='on');
+  document.getElementById('cool-off').classList.toggle('sel', v==='off');
+}
+
+// ---- IMPACT SLIDER ----
+function updateImpact() {
+  const v = +document.getElementById('r-impact').value;
+  document.getElementById('impact-label').textContent = impactLabels[v];
+}
+
+// ---- FORMULAS ----
+function calcFormulas() {
+  const vc = +document.getElementById('r-vc').value;
+  const f  = +document.getElementById('r-f').value;
+  const t  = +document.getElementById('r-t').value;
+  const d  = +document.getElementById('r-billet-d').value || 100;
+  if (vc && d) {
+    const n = (1000 * vc) / (Math.PI * d);
+    document.getElementById('r-rpm').textContent = Math.round(n);
+    if (f) {
+      document.getElementById('r-vf').textContent = Math.round(n * f);
+      if (t) document.getElementById('r-mrr').textContent = Math.round(vc * 1000 * f * t);
+      else document.getElementById('r-mrr').textContent = '—';
+    } else { document.getElementById('r-vf').textContent = '—'; document.getElementById('r-mrr').textContent = '—'; }
+  } else { document.getElementById('r-rpm').textContent = '—'; document.getElementById('r-vf').textContent = '—'; document.getElementById('r-mrr').textContent = '—'; }
+}
+
+// ---- PRIMITIVE BUILDER ----
+function rSelType(t) {
+  rActiveType = t;
+  ['cyl','cone','arc'].forEach(id => {
+    document.getElementById('rb-'+id).classList.toggle('sel', id===t);
+    document.getElementById('ri-'+id).style.display = id===t ? 'flex' : 'none';
+  });
+}
+
+function rAddPrim() {
+  let p = null;
+  if (rActiveType === 'cyl') {
+    const d = +document.getElementById('rc-d').value;
+    const l = +document.getElementById('rc-l').value;
+    if (!d || !l) { showNotif('Введите диаметр и длину цилиндра', 'error'); return; }
+    p = { type: 'cyl', d, l, label: `Цилиндр ∅${d}×${l}` };
+  } else if (rActiveType === 'cone') {
+    const dEnd = +document.getElementById('rk-d').value;
+    const l = +document.getElementById('rk-l').value || 0;
+    if (!dEnd) { showNotif('Введите конечный диаметр', 'error'); return; }
+    p = { type: 'cone', dEnd, l, label: l ? `Конус →∅${dEnd} L${l}` : `Уступ →∅${dEnd}` };
+  } else if (rActiveType === 'arc') {
+    const r = +document.getElementById('ra-r').value;
+    const dEnd = +document.getElementById('ra-d').value;
+    const lz = +document.getElementById('ra-z').value;
+    if (!r || !dEnd || !lz) { showNotif('Введите R, диаметр и длину дуги', 'error'); return; }
+    p = { type: 'arc', r, dEnd, lz, label: `Дуга R${r} →∅${dEnd}` };
+  }
+  if (p) { rPrimitives.push(p); rRenderList(); redrawCanvas(); }
+}
+
+function rRenderList() {
+  const el = document.getElementById('r-prim-list');
+  if (!rPrimitives.length) {
+    el.innerHTML = '<div style="font-size:10px;color:var(--muted);text-align:center;padding:10px 0;border:1px dashed var(--border);border-radius:2px;">Добавьте первый элемент контура</div>';
+    return;
+  }
+  const colors = { cyl: '#3b82f6', cone: '#f59e0b', arc: '#8b5cf6' };
+  const names = { cyl: 'ЦИЛ', cone: 'КОН', arc: 'ДУГ' };
+  el.innerHTML = rPrimitives.map((p, i) => `
+    <div class="prim-row">
+      <span class="prim-badge" style="background:${colors[p.type]}22;color:${colors[p.type]};border:1px solid ${colors[p.type]}44;">${names[p.type]}</span>
+      <span style="font-size:10px;flex:1;">${p.label}</span>
+      <span onclick="rDelPrim(${i})" style="color:var(--muted);cursor:pointer;font-size:12px;">×</span>
+    </div>`).join('');
+}
+
+function rDelPrim(i) { rPrimitives.splice(i, 1); rRenderList(); redrawCanvas(); }
+
+// ---- CANVAS ----
+function redrawCanvas() {
+  const canvas = document.getElementById('r-canvas');
+  const W = canvas.offsetWidth || canvas.clientWidth;
+  canvas.width = W; canvas.height = 200;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, 200);
+
+  const billetD = +document.getElementById('r-billet-d').value || 100;
+  const billetL = +document.getElementById('r-billet-l').value || 150;
+
+  let totalL = 0;
+  for (const p of rPrimitives) {
+    if (p.type==='cyl') totalL += p.l;
+    else if (p.type==='cone') totalL += p.l;
+    else if (p.type==='arc') totalL += p.lz;
+  }
+
+  const H = 200;
+  const padRight = 30, pad = 40;
+  const refL = Math.max(billetL, totalL, 1);
+  const refR = billetD / 2;
+  const scaleX = (W - pad - padRight) / refL;
+  const scaleY = (H * 0.38) / refR;
+  const scale = Math.min(scaleX, scaleY) * rZoom;
+
+  const originX = W - padRight;
+  const originY = H * 0.62;
+
+  const tx = z => originX - z * scale;
+  const ty = x => originY - x * scale;
+
+  // Billet
+  ctx.save();
+  const bx = tx(billetL), bw = billetL * scale, bh = (billetD/2)*scale;
+  ctx.fillStyle = 'rgba(100,116,139,0.1)';
+  ctx.fillRect(bx, originY - bh, bw, bh);
+  ctx.strokeStyle = '#f9731650';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx, originY - bh, bw, bh);
+  ctx.restore();
+
+  // Axis
+  ctx.save();
+  ctx.strokeStyle = '#f97316';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(tx(0), originY);
+  ctx.lineTo(tx(Math.max(billetL, totalL) + 8), originY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Contour
+  if (rPrimitives.length > 0) {
+    let curZ = 0, curX = 0;
+    const pts = [{ z: 0, x: 0 }];
+    for (const p of rPrimitives) {
+      if (p.type==='cyl') { curZ += p.l; curX = p.d/2; }
+      else if (p.type==='cone') { curZ += p.l; curX = p.dEnd/2; }
+      else if (p.type==='arc') { curZ += p.lz; curX = p.dEnd/2; }
+      pts.push({ z: curZ, x: curX });
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tx(0), ty(0));
+    for (const pt of pts) ctx.lineTo(tx(pt.z), ty(pt.x));
+    ctx.lineTo(tx(pts[pts.length-1].z), originY);
+    ctx.lineTo(tx(0), originY);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(30,41,59,0.65)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(tx(0), ty(0));
+    for (let i = 0; i < rPrimitives.length; i++) {
+      const p = rPrimitives[i];
+      const next = pts[i+1];
+      if (p.type !== 'arc') {
+        ctx.lineTo(tx(next.z), ty(next.x));
+      } else {
+        const prev = pts[i];
+        for (let s = 0; s <= 20; s++) {
+          const tt = s/20;
+          const z = prev.z + (next.z - prev.z)*tt;
+          const x = prev.x + (next.x - prev.x)*tt;
+          const arc = Math.sin(tt*Math.PI)*p.r*0.3;
+          ctx.lineTo(tx(z), ty(x - arc));
+        }
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Labels
+  ctx.font = '9px JetBrains Mono'; ctx.fillStyle = '#64748b'; ctx.textAlign = 'left';
+  ctx.fillText('Z=0', originX - 18, originY + 14);
+  ctx.fillText('+X', originX + 2, ty(billetD/2 + 2));
+}
+
+function rZoomIn() { rZoom *= 1.25; redrawCanvas(); }
+function rZoomOut() { rZoom /= 1.25; redrawCanvas(); }
+
+// ---- MATH CORE ----
+function runCalc() {
+  const vc = +document.getElementById('r-vc').value;
+  const f  = +document.getElementById('r-f').value;
+  const t  = +document.getElementById('r-t').value;
+  const billetD = +document.getElementById('r-billet-d').value || 100;
+  const maxRpm = +document.getElementById('r-maxrpm').value || 3000;
+
+  if (!vc || !f || !t) { showNotif('Введите режимы резания (Vc, f, t)', 'error'); return; }
+  if (!rPrimitives.length) { showNotif('Добавьте хотя бы один элемент контура', 'error'); return; }
+
+  // Validate billet vs max contour diameter
+  let maxContourD = 0;
+  for (const p of rPrimitives) {
+    if (p.type==='cyl') maxContourD = Math.max(maxContourD, p.d);
+    else if (p.type==='cone'||p.type==='arc') maxContourD = Math.max(maxContourD, p.dEnd);
+  }
+  if (billetD < maxContourD) {
+    showNotif('Диаметр заготовки меньше максимального диаметра детали!', 'error'); return;
+  }
+
+  // Build primitives with CNC coordinates
+  let curZ = 0, curX = 0;
+  const segs = [];
+  for (const p of rPrimitives) {
+    const zStart = curZ, xStart = curX;
+    if (p.type==='cyl')  { curZ += p.l; curX = p.d/2; segs.push({ type:'cyl', zs:zStart, ze:curZ, ds:xStart*2, de:p.d }); }
+    else if (p.type==='cone') { curZ += p.l; curX = p.dEnd/2; segs.push({ type:'cone', zs:zStart, ze:curZ, ds:xStart*2, de:p.dEnd }); }
+    else if (p.type==='arc')  { curZ += p.lz; curX = p.dEnd/2; segs.push({ type:'arc', zs:zStart, ze:curZ, r:p.r, ds:xStart*2, de:p.dEnd }); }
+  }
+
+  let Dold = billetD;
+  let totalTime = 0, totalVol = 0, passes = 0;
+
+  while (true) {
+    const Dfact = Dold - 2*t;
+    if (Dfact < 0) break;
+
+    let Lsum = 0;
+    for (const seg of segs) {
+      const segL = seg.ze - seg.zs;
+      if (seg.type==='cyl') {
+        if (Dfact > seg.de) Lsum += segL;
+      } else if (seg.type==='cone') {
+        const ds = seg.ds, de = seg.de;
+        if (Dfact >= Math.max(ds, de)) {
+          Lsum += segL;
+        } else if (Dfact <= Math.min(ds, de)) {
+          // no cut
+        } else {
+          // find Zcut by linear interpolation
+          const dRange = de - ds;
+          if (Math.abs(dRange) > 0.001) {
+            const Zcut = seg.zs + (Dfact - ds) * (seg.ze - seg.zs) / dRange;
+            if (ds > de) { // decreasing: cut from zs to Zcut
+              Lsum += Math.max(0, Zcut - seg.zs);
+            } else { // increasing: cut from Zcut to ze
+              Lsum += Math.max(0, seg.ze - Zcut);
+            }
+          }
+        }
+      } else if (seg.type==='arc') {
+        // circle intersection
+        const Zcen = (seg.zs + seg.ze) / 2;
+        const Xcen = (seg.ds + seg.de) / 4; // radius avg
+        const R = seg.r;
+        const dx = (Dfact/2) - Xcen;
+        const disc = R*R - dx*dx;
+        if (disc < 0) {
+          if (Dfact/2 > Xcen) Lsum += segL;
+        } else {
+          const sq = Math.sqrt(disc);
+          const z1 = Zcen - sq, z2 = Zcen + sq;
+          const lo = seg.zs, hi = seg.ze;
+          const cl = Math.max(lo, Math.min(hi, z1));
+          const cr = Math.max(lo, Math.min(hi, z2));
+          Lsum += Math.max(0, cr - cl);
+        }
+      }
+    }
+
+    if (Lsum <= 0) break;
+
+    let ni = (1000 * vc) / (Math.PI * Dfact);
+    if (ni > maxRpm) ni = maxRpm;
+
+    const passTime = Lsum / (ni * f);
+    const passVol = Math.PI * (Dold*Dold - Dfact*Dfact) * Lsum / 4;
+
+    totalTime += passTime;
+    totalVol += passVol;
+    passes++;
+    Dold = Dfact;
+  }
+
+  // Show results
+  const mins = Math.floor(totalTime);
+  const secs = Math.round((totalTime - mins) * 60);
+  document.getElementById('r-res-time').textContent = `${mins}м ${secs}с`;
+  document.getElementById('r-res-vol').textContent = Math.round(totalVol).toLocaleString('ru');
+  document.getElementById('r-res-passes').textContent = passes;
+
+  // Store for resource calc
+  window._calcResult = { time: totalTime, vol: Math.round(totalVol) };
+
+  // Unlock result panel
+  document.getElementById('result-lock').style.display = 'none';
+  document.getElementById('consumption-lock').style.display = 'none';
+  rCalcDone = true;
+
+  // Update step indicators
+  document.getElementById('step-ind-1').style.color = 'var(--green)';
+  document.getElementById('step-ind-1').textContent = '✓ ШАГ 1 — ДАННЫЕ';
+  document.getElementById('step-ind-2').style.color = 'var(--accent2)';
+  document.getElementById('step-ind-2').textContent = '● ШАГ 2 — РАСХОД';
+
+  calcResource();
+  showNotif('Расчёт выполнен успешно', 'success');
+}
+
+function calcResource() {
+  if (!window._calcResult) return;
+  const actual = +document.getElementById('r-actual').value;
+  if (actual > 0) {
+    const resource = Math.round(window._calcResult.vol * actual);
+    document.getElementById('r-resource').textContent = resource.toLocaleString('ru');
+    document.getElementById('step-ind-2').style.color = 'var(--green)';
+    document.getElementById('step-ind-2').textContent = '✓ ШАГ 2 — РАСХОД';
+    document.getElementById('step-ind-3').style.color = 'var(--accent2)';
+    document.getElementById('step-ind-3').textContent = '● ШАГ 3 — СОХРАНЕНИЕ';
+  } else {
+    document.getElementById('r-resource').textContent = '—';
+  }
+}
+
+// ---- ADMIN TOGGLE ----
+function toggleAdmin() {
+  rAdminMode = !rAdminMode;
+  const btn = document.getElementById('admin-btn');
+  const lock = document.getElementById('save-lock');
+  if (rAdminMode) {
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+    btn.textContent = '✓ ADMIN';
+    lock.style.display = 'none';
+  } else {
+    btn.style.borderColor = 'var(--border)';
+    btn.style.color = 'var(--muted)';
+    btn.textContent = '🔒 ADMIN';
+    lock.style.display = 'flex';
+  }
+}
+
+// ---- SAVE CASE ----
+function saveCase() {
+  if (!rAdminMode) { showNotif('Требуются права администратора', 'error'); return; }
+  if (!rCalcDone) { showNotif('Сначала выполните расчёт', 'error'); return; }
+  const caseName = document.getElementById('r-casename').value.trim();
+  const actual = +document.getElementById('r-actual').value;
+  if (!caseName) { showNotif('Введите имя кейса', 'error'); return; }
+  if (!actual || actual <= 0) { showNotif('Введите фактический расход пластин', 'error'); return; }
+
+  // Build case object
+  const newCase = {
+    id: Date.now(),
+    name: caseName,
+    maker: document.getElementById('r-maker').value.trim().toLowerCase(),
+    article: document.getElementById('r-article').value.trim().toLowerCase(),
+    grade: document.getElementById('r-grade').value.trim(),
+    tier: rTier,
+    machine: document.getElementById('r-machine').value.trim(),
+    year: +document.getElementById('r-year').value,
+    runout: +document.getElementById('r-runout').value,
+    maxRpm: +document.getElementById('r-maxrpm').value,
+    material: document.getElementById('r-material').value.trim().toLowerCase(),
+    isoGroup: rISO,
+    hardened: rMat === 'hard',
+    coolant: rCool === 'on',
+    impact: +document.getElementById('r-impact').value,
+    vc: +document.getElementById('r-vc').value,
+    f: +document.getElementById('r-f').value,
+    t: +document.getElementById('r-t').value,
+    tRes: window._calcResult.time,
+    vStrug: window._calcResult.vol,
+    actualParts: actual,
+    resourceEdge: Math.round(window._calcResult.vol * actual),
+    billetD: +document.getElementById('r-billet-d').value,
+    billetL: +document.getElementById('r-billet-l').value,
+    primitives: JSON.parse(JSON.stringify(rPrimitives)),
+    savedAt: new Date().toISOString()
+  };
+
+  // Save to localStorage (shared with database.html)
+  const existing = JSON.parse(localStorage.getItem('apachi_cases') || '[]');
+  existing.push(newCase);
+  localStorage.setItem('apachi_cases', JSON.stringify(existing));
+
+  // Update step 3
+  document.getElementById('step-ind-3').style.color = 'var(--green)';
+  document.getElementById('step-ind-3').textContent = '✓ ШАГ 3 — СОХРАНЕНО';
+
+  showNotif(`Кейс «${caseName}» сохранён в базу`, 'success');
+
+  // Offer to go to database
+  setTimeout(() => {
+    if (confirm('Кейс сохранён! Открыть базу кейсов?')) location.href = 'database.html';
+  }, 800);
+}
+
+// ---- RESET ----
+function resetAll() {
+  rPrimitives = [];
+  rCalcDone = false;
+  rRenderList(); redrawCanvas();
+  document.getElementById('result-lock').style.display = 'flex';
+  document.getElementById('consumption-lock').style.display = 'flex';
+  document.getElementById('r-res-time').textContent = '—';
+  document.getElementById('r-res-vol').textContent = '—';
+  document.getElementById('r-res-passes').textContent = '—';
+  document.getElementById('r-resource').textContent = '—';
+  window._calcResult = null;
+  ['r-vc','r-f','r-t','r-actual','r-casename','r-maker','r-article','r-grade','r-machine','r-year','r-runout'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('r-rpm').textContent = '—';
+  document.getElementById('r-vf').textContent = '—';
+  document.getElementById('r-mrr').textContent = '—';
+  ['step-ind-1','step-ind-2','step-ind-3'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.style.color = i===0 ? 'var(--accent2)' : 'var(--muted)';
+    el.textContent = ['● ШАГ 1 — ДАННЫЕ', '○ ШАГ 2 — РАСХОД', '○ ШАГ 3 — СОХРАНЕНИЕ'][i];
+  });
+}
+
+function onFormChange() { calcFormulas(); }
+
+// ---- NOTIFICATIONS ----
+function showNotif(msg, type) {
+  const el = document.getElementById('notif');
+  el.textContent = (type==='success' ? '✓ ' : '⚠ ') + msg;
+  el.className = 'notif show ' + type;
+  clearTimeout(window._notifTimer);
+  window._notifTimer = setTimeout(() => { el.classList.remove('show'); }, 3000);
+}
+
+// ---- INIT ----
+window.addEventListener('resize', () => redrawCanvas());
+setTimeout(() => redrawCanvas(), 100);
+</script>
+</body>
+</html>

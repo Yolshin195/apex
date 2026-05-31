@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АПАЧИ — База кейсов</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f; --surface: #111418; --surface2: #181c22;
+    --border: #22282f; --accent: #f97316; --accent2: #3b82f6;
+    --text: #e2e8f0; --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; min-height: 100vh; }
+  body::before { content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(249,115,22,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(249,115,22,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; }
+  .title-font { font-family: 'Bebas Neue', sans-serif; }
+  .nav-item { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid transparent; transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .inp {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 2px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 8px 12px; outline: none; transition: border-color 0.15s;
+  }
+  .inp:focus { border-color: rgba(249,115,22,0.5); }
+
+  .table-header {
+    display: grid;
+    grid-template-columns: 180px 160px 90px 90px 70px 80px 80px 80px 90px 90px 70px;
+    gap: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px 2px 0 0;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .th { padding: 8px 10px; border-right: 1px solid var(--border); }
+  .th:last-child { border-right: none; }
+
+  .table-row {
+    display: grid;
+    grid-template-columns: 180px 160px 90px 90px 70px 80px 80px 80px 90px 90px 70px;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-top: none;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .table-row:hover { background: rgba(249,115,22,0.04); }
+  .table-row.selected { background: rgba(59,130,246,0.08); border-color: rgba(59,130,246,0.3); }
+  .td { padding: 8px 10px; border-right: 1px solid var(--border); display: flex; align-items: center; }
+  .td:last-child { border-right: none; }
+
+  .iso-badge {
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 2px;
+  }
+  .tier-dot { width: 6px; height: 6px; border-radius: 1px; display: inline-block; margin-right: 4px; }
+
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 2px;
+    padding: 20px;
+  }
+  .detail-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11px;
+  }
+
+  .filter-chip {
+    padding: 4px 10px; font-size: 10px; letter-spacing: 0.08em;
+    border: 1px solid var(--border); border-radius: 2px; background: transparent;
+    color: var(--muted); cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    transition: all 0.15s; text-transform: uppercase;
+  }
+  .filter-chip.active { border-color: rgba(249,115,22,0.5); color: var(--accent); background: rgba(249,115,22,0.08); }
+
+  .stat-box { padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav style="background: var(--surface); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1600px; margin: 0 auto; padding: 0 24px;">
+    <div style="display: flex; align-items: center; height: 48px; gap: 32px;">
+      <div style="display: flex; align-items: center; gap: 10px; cursor:pointer" onclick="location.href='index.html'">
+        <div style="width: 28px; height: 28px; background: var(--accent); display: flex; align-items: center; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 14L8 2L14 14H2Z" fill="#000"/></svg>
+        </div>
+        <span class="title-font" style="font-size: 1.4rem;">АПАЧИ</span>
+      </div>
+      <div style="display: flex; align-items: center; border-left: 1px solid var(--border); padding-left: 24px;">
+        <span class="nav-item" onclick="location.href='index.html'">Дашборд</span>
+        <span class="nav-item" onclick="location.href='contour.html'">Построитель</span>
+        <span class="nav-item" onclick="location.href='params.html'">Параметры</span>
+        <span class="nav-item" onclick="location.href='results.html'">Результаты</span>
+        <span class="nav-item active">База кейсов</span>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+        <div style="font-size: 10px; color: var(--muted); padding: 4px 10px; border: 1px solid rgba(249,115,22,0.2); border-radius: 2px; background: rgba(249,115,22,0.04);">
+          🔒 ТОЛЬКО ЧТЕНИЕ — Наполнение базы через Admin Panel
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div style="max-width: 1600px; margin: 0 auto; padding: 20px 24px;">
+
+  <!-- HEADER + STATS -->
+  <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px;">
+    <div>
+      <h1 class="title-font" style="font-size: 2rem; margin-bottom: 4px;">База исторических кейсов</h1>
+      <p style="font-size: 11px; color: var(--muted);">Архив эталонных обработок для предиктивного анализа</p>
+    </div>
+    <div style="display: flex; gap: 12px;">
+      <div class="stat-box">
+        <div style="font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px;">Кейсов</div>
+        <div class="title-font" style="font-size: 1.8rem; color: var(--accent);" id="cnt-total">8</div>
+      </div>
+      <div class="stat-box">
+        <div style="font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px;">Артикулов</div>
+        <div class="title-font" style="font-size: 1.8rem; color: var(--accent2);">4</div>
+      </div>
+      <div class="stat-box">
+        <div style="font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px;">Материалов</div>
+        <div class="title-font" style="font-size: 1.8rem; color: var(--accent2);">5</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
+    <input class="inp" type="text" placeholder="Поиск по артикулу, материалу..." id="search-inp" oninput="filterTable()" style="width: 260px;">
+    <div style="display: flex; gap: 4px;">
+      <button class="filter-chip active" onclick="setFilter('all',this)">Все</button>
+      <button class="filter-chip" onclick="setFilter('P',this)">P Стали</button>
+      <button class="filter-chip" onclick="setFilter('M',this)">M Нерж</button>
+      <button class="filter-chip" onclick="setFilter('K',this)">K Чугун</button>
+    </div>
+    <div style="margin-left: auto; font-size: 10px; color: var(--muted);" id="filter-count">Показано: 8 из 8</div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start;">
+
+    <!-- TABLE -->
+    <div>
+      <!-- HEADER -->
+      <div class="table-header">
+        <div class="th">Имя кейса</div>
+        <div class="th">Артикул пластины</div>
+        <div class="th">ТИР</div>
+        <div class="th">Материал</div>
+        <div class="th">ISO</div>
+        <div class="th">Vc м/мин</div>
+        <div class="th">f мм/об</div>
+        <div class="th">t мм</div>
+        <div class="th">T рез, мин</div>
+        <div class="th">V мм³</div>
+        <div class="th">Факт, дет</div>
+      </div>
+
+      <!-- ROWS -->
+      <div id="table-body"></div>
+    </div>
+
+    <!-- DETAIL PANEL -->
+    <div>
+      <div id="detail-panel" class="detail-panel" style="display: none;">
+        <div style="font-size: 10px; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 14px;">Детали кейса</div>
+        <div id="detail-content"></div>
+        <div style="margin-top: 14px; padding: 10px; background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); border-radius: 2px; font-size: 10px; color: var(--muted);">
+          <div style="color: #22c55e; margin-bottom: 4px;">↗ Ресурс кромки</div>
+          <div id="detail-resource" style="font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: #22c55e;"></div>
+          <div id="detail-resource-label" style="font-size: 9px;"></div>
+        </div>
+        <button onclick="location.href='params.html'" style="width:100%;margin-top:12px;padding:8px;background:var(--accent);color:#000;border:none;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;border-radius:2px;">
+          → Использовать как основу
+        </button>
+      </div>
+      <div id="detail-empty" style="padding: 40px 20px; text-align: center; border: 1px dashed var(--border); border-radius: 2px;">
+        <div style="font-size: 11px; color: var(--muted);">Выберите кейс в таблице для просмотра деталей</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ISO_COLORS = { P:'#f97316', M:'#3b82f6', K:'#8b5cf6', N:'#22c55e', S:'#f59e0b', H:'#ef4444' };
+const TIER_COLORS = { USA:'#22c55e', JPN:'#22c55e', TWN:'#eab308', CHN:'#f97316', USSR:'#ef4444' };
+const TIER_COEFFS = { USA:'1.02', JPN:'1.00', TWN:'0.97', CHN:'0.94', USSR:'0.90' };
+
+const CASES = [
+  { name:'Вал-шестерня черновая', insert:'Sandvik CNMG 120408-PM GC4325', tier:'TWN', mat:'Сталь 45', iso:'P', hardened:false, coolant:true, impact:'0–10', vc:220, f:0.25, t:2.0, tRes:4.53, vStrug:186421, factPcs:19 },
+  { name:'Фланец нерж. п/чист.', insert:'Korloy VNMG 160404-CF NC6325', tier:'JPN', mat:'AISI 304', iso:'M', hardened:false, coolant:true, impact:'0–10', vc:180, f:0.15, t:1.0, tRes:3.21, vStrug:94300, factPcs:11 },
+  { name:'Втулка чугун черн.', insert:'Pramet WNMG 080408 8230', tier:'TWN', mat:'СЧ20', iso:'K', hardened:false, coolant:false, impact:'10–20', vc:150, f:0.30, t:2.5, tRes:5.10, vStrug:210500, factPcs:24 },
+  { name:'Вал стальной п/чист.', insert:'Sandvik CNMG 120408-PM GC4325', tier:'JPN', mat:'Сталь 40Х', iso:'P', hardened:false, coolant:true, impact:'0–10', vc:230, f:0.20, t:1.5, tRes:2.80, vStrug:128000, factPcs:22 },
+  { name:'Корпус каленый', insert:'Iscar CNMG 120412-SM IC907', tier:'CHN', mat:'ШХ15 HRC58', iso:'H', hardened:true, coolant:true, impact:'0–10', vc:120, f:0.10, t:0.3, tRes:6.40, vStrug:45600, factPcs:8 },
+  { name:'Труба нерж. торц.', insert:'Korloy VNMG 160404-CF NC6325', tier:'JPN', mat:'AISI 316L', iso:'M', hardened:false, coolant:true, impact:'10–20', vc:160, f:0.12, t:0.8, tRes:4.15, vStrug:76200, factPcs:9 },
+  { name:'Заготовка уступы', insert:'Sandvik CNMG 120408-PM GC4325', tier:'USSR', mat:'Сталь 45', iso:'P', hardened:false, coolant:false, impact:'20–30', vc:180, f:0.30, t:3.0, tRes:7.20, vStrug:298000, factPcs:12 },
+  { name:'Диск алюминий', insert:'Pramet CCMT 09T304 6610', tier:'TWN', mat:'АД31', iso:'N', hardened:false, coolant:true, impact:'0–10', vc:400, f:0.20, t:1.5, tRes:1.90, vStrug:86400, factPcs:55 },
+];
+
+let filteredCases = [...CASES];
+let activeFilter = 'all';
+let selectedIdx = -1;
+
+function tierColor(t) { return TIER_COLORS[t] || '#64748b'; }
+function isoColor(i) { return ISO_COLORS[i] || '#64748b'; }
+
+function renderTable() {
+  const body = document.getElementById('table-body');
+  body.innerHTML = filteredCases.map((c, i) => {
+    const globalIdx = CASES.indexOf(c);
+    return `<div class="table-row ${selectedIdx===globalIdx?'selected':''}" onclick="selectCase(${globalIdx})">
+      <div class="td" style="font-size:10px;font-weight:600;">${c.name}</div>
+      <div class="td" style="font-size:9px;color:var(--muted);">${c.insert.replace('Sandvik ','').replace('Korloy ','').replace('Pramet ','').replace('Iscar ','')}</div>
+      <div class="td">
+        <span class="tier-dot" style="background:${tierColor(c.tier)};"></span>
+        <span style="font-size:10px;">${c.tier}</span>
+        <span style="font-size:9px;color:var(--muted);margin-left:3px;">${TIER_COEFFS[c.tier]}</span>
+      </div>
+      <div class="td" style="font-size:10px;">${c.mat}</div>
+      <div class="td">
+        <span class="iso-badge" style="background:${isoColor(c.iso)}22;color:${isoColor(c.iso)};border:1px solid ${isoColor(c.iso)}44;">${c.iso}</span>
+      </div>
+      <div class="td">${c.vc}</div>
+      <div class="td">${c.f}</div>
+      <div class="td">${c.t}</div>
+      <div class="td" style="color:var(--accent);">${c.tRes.toFixed(2)}</div>
+      <div class="td" style="color:var(--accent);font-size:10px;">${c.vStrug.toLocaleString()}</div>
+      <div class="td">
+        <span style="color:#22c55e;font-weight:700;">${c.factPcs}</span>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('filter-count').textContent = `Показано: ${filteredCases.length} из ${CASES.length}`;
+}
+
+function selectCase(idx) {
+  selectedIdx = idx;
+  const c = CASES[idx];
+  document.getElementById('detail-panel').style.display = '';
+  document.getElementById('detail-empty').style.display = 'none';
+  const resource = Math.round(c.vStrug * c.factPcs);
+  document.getElementById('detail-resource').textContent = resource.toLocaleString();
+  document.getElementById('detail-resource-label').textContent = `мм³ = ${c.vStrug.toLocaleString()} × ${c.factPcs} дет`;
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-row"><span style="color:var(--muted);">Имя кейса</span><span style="font-size:10px;font-weight:700;">${c.name}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">Артикул</span><span style="font-size:9px;max-width:160px;text-align:right;">${c.insert}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">ТИР станка</span><span style="color:${tierColor(c.tier)};">${c.tier} (×${TIER_COEFFS[c.tier]})</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">Материал</span><span>${c.mat}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">ISO группа</span><span style="color:${isoColor(c.iso)};font-weight:700;">${c.iso}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">Состояние</span><span>${c.hardened ? '🔥 Калёная' : 'Сырая'}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">СОЖ</span><span>${c.coolant ? '✓ С охлаждением' : '✗ Всухую'}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">Удар</span><span>${c.impact}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">Vc / f / t</span><span>${c.vc} / ${c.f} / ${c.t}</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">T резания</span><span style="color:var(--accent);">${c.tRes} мин</span></div>
+    <div class="detail-row"><span style="color:var(--muted);">V стружки</span><span style="color:var(--accent);">${c.vStrug.toLocaleString()} мм³</span></div>
+    <div class="detail-row" style="border:none;"><span style="color:var(--muted);">Факт. расход</span><span style="color:#22c55e;font-size:1.2rem;font-family:'Bebas Neue',sans-serif;">${c.factPcs} дет/кромка</span></div>
+  `;
+  renderTable();
+}
+
+function filterTable() {
+  const q = document.getElementById('search-inp').value.toLowerCase().trim();
+  filteredCases = CASES.filter(c => {
+    const matchQ = !q || c.name.toLowerCase().includes(q) || c.insert.toLowerCase().includes(q) || c.mat.toLowerCase().includes(q);
+    const matchF = activeFilter === 'all' || c.iso === activeFilter;
+    return matchQ && matchF;
+  });
+  renderTable();
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterTable();
+}
+
+renderTable();
+</script>
+</body>
+</html>

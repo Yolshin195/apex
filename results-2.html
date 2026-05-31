@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АПАЧИ — Результаты расчёта</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f; --surface: #111418; --surface2: #181c22;
+    --border: #22282f; --accent: #f97316; --accent2: #3b82f6;
+    --text: #e2e8f0; --muted: #64748b; --green: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(34,197,94,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(34,197,94,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; }
+  .title-font { font-family: 'Bebas Neue', sans-serif; }
+  .nav-item { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid transparent; transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  @keyframes countUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes glow-pulse {
+    0%, 100% { box-shadow: 0 0 30px rgba(34,197,94,0.2), 0 0 60px rgba(34,197,94,0.05); }
+    50% { box-shadow: 0 0 50px rgba(34,197,94,0.35), 0 0 100px rgba(34,197,94,0.1); }
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 2px;
+    animation: glow-pulse 3s infinite;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    animation: slide-in 1s ease-out;
+  }
+
+  .big-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 8rem;
+    line-height: 1;
+    color: var(--green);
+    animation: countUp 0.6s ease-out;
+    text-shadow: 0 0 40px rgba(34,197,94,0.4);
+  }
+
+  .mini-stat {
+    padding: 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    animation: countUp 0.8s ease-out both;
+  }
+  .mini-stat:nth-child(2) { animation-delay: 0.1s; }
+  .mini-stat:nth-child(3) { animation-delay: 0.2s; }
+
+  .coeff-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 11px;
+    animation: slide-in 0.6s ease-out both;
+  }
+  .coeff-row:nth-child(2) { animation-delay: 0.1s; }
+  .coeff-row:nth-child(3) { animation-delay: 0.2s; }
+  .coeff-row:nth-child(4) { animation-delay: 0.3s; }
+
+  .coeff-bar-wrap { flex: 1; height: 4px; background: var(--border); border-radius: 2px; }
+  .coeff-bar { height: 100%; border-radius: 2px; transition: width 1s ease-out; }
+
+  .case-ref {
+    background: rgba(59,130,246,0.06);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 2px;
+    padding: 14px;
+    animation: countUp 1s ease-out;
+  }
+
+  .pass-row {
+    display: flex; gap: 0; margin-bottom: 2px;
+  }
+  .pass-block {
+    height: 16px; display: flex; align-items: center; justify-content: center;
+    font-size: 8px; color: rgba(0,0,0,0.7); font-weight: 700;
+    transition: all 0.5s;
+  }
+
+  .mode-info {
+    padding: 8px 12px;
+    background: rgba(249,115,22,0.06);
+    border: 1px solid rgba(249,115,22,0.2);
+    border-radius: 2px;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .btn-new {
+    width: 100%; padding: 12px; background: transparent; color: var(--text);
+    border: 1px solid var(--border); font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem;
+    letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; border-radius: 2px; margin-top: 8px;
+  }
+  .btn-new:hover { border-color: rgba(249,115,22,0.5); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav style="background: var(--surface); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1400px; margin: 0 auto; padding: 0 24px;">
+    <div style="display: flex; align-items: center; height: 48px; gap: 32px;">
+      <div style="display: flex; align-items: center; gap: 10px; cursor:pointer" onclick="location.href='index.html'">
+        <div style="width: 28px; height: 28px; background: var(--accent); display: flex; align-items: center; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 14L8 2L14 14H2Z" fill="#000"/></svg>
+        </div>
+        <span class="title-font" style="font-size: 1.4rem;">АПАЧИ</span>
+      </div>
+      <div style="display: flex; align-items: center; border-left: 1px solid var(--border); padding-left: 24px;">
+        <span class="nav-item" onclick="location.href='index.html'">Дашборд</span>
+        <span class="nav-item" onclick="location.href='contour.html'">Построитель</span>
+        <span class="nav-item" onclick="location.href='params.html'">Параметры</span>
+        <span class="nav-item active">Результаты</span>
+        <span class="nav-item" onclick="location.href='database.html'">База кейсов</span>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted);">
+        <span style="color: var(--green);">✓ ШАГ 1</span>
+        <span>→</span><span style="color: var(--green);">✓ ШАГ 2</span>
+        <span>→</span><span style="color: var(--green);">● РЕЗУЛЬТАТ</span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div style="max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 1fr 320px; gap: 20px;">
+
+  <!-- LEFT: MAIN RESULTS -->
+  <div>
+
+    <!-- PHYSICAL RESULTS -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
+      <div class="mini-stat">
+        <div style="font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">Время резания</div>
+        <div class="title-font" style="font-size: 2.5rem; color: var(--accent);">4:32</div>
+        <div style="font-size: 10px; color: var(--muted);">мин:сек на деталь</div>
+      </div>
+      <div class="mini-stat">
+        <div style="font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">Объём стружки</div>
+        <div class="title-font" style="font-size: 2.5rem; color: var(--accent);">186 420</div>
+        <div style="font-size: 10px; color: var(--muted);">мм³ на деталь</div>
+      </div>
+      <div class="mini-stat">
+        <div style="font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">Ресурс кромки</div>
+        <div class="title-font" style="font-size: 2.5rem; color: var(--accent2);">3 542 000</div>
+        <div style="font-size: 10px; color: var(--muted);">мм³ (из кейса)</div>
+      </div>
+    </div>
+
+    <!-- MAIN FORECAST CARD -->
+    <div class="result-card" style="padding: 40px; margin-bottom: 20px; text-align: center;">
+      <div style="font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px;">ПРОГНОЗ СТОЙКОСТИ</div>
+      <div class="big-number" id="forecast-num">18</div>
+      <div style="font-size: 1.1rem; color: var(--muted); margin-top: 8px; letter-spacing: 0.05em;">деталей на одну кромку пластины</div>
+      <div style="margin-top: 20px; padding: 12px 24px; background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); border-radius: 2px; display: inline-block;">
+        <span style="font-size: 10px; color: var(--green); letter-spacing: 0.1em;">
+          ✓ Результат округлён в меньшую сторону &nbsp;|&nbsp; Расчёт завершён
+        </span>
+      </div>
+    </div>
+
+    <!-- PASSES VISUALIZATION -->
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 16px; margin-bottom: 20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;">Схема послойных проходов</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span style="font-size:9px;color:var(--muted);">Анимация:</span>
+          <button id="btn-play" onclick="toggleAnim()" style="padding:3px 10px;font-size:9px;font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;border-radius:2px;">▶ СТАРТ</button>
+          <button onclick="resetAnim()" style="padding:3px 10px;font-size:9px;font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;border-radius:2px;">↺</button>
+        </div>
+      </div>
+      <canvas id="passes-canvas" style="width:100%;display:block;border:1px solid #22282f;border-radius:2px;background:#0d1117;"></canvas>
+      <div style="display: flex; gap: 16px; margin-top: 10px; font-size: 10px; color: var(--muted);">
+        <div style="display: flex; align-items: center; gap: 6px;"><div style="width:12px;height:6px;background:#3b82f6;border-radius:1px;opacity:0.85;"></div>Зона резания</div>
+        <div style="display: flex; align-items: center; gap: 6px;"><div style="width:12px;height:6px;background:#1e293b;border-radius:1px;border:1px solid #22282f;"></div>Заготовка</div>
+        <div style="display: flex; align-items: center; gap: 6px;"><div style="width:12px;height:6px;background:#22c55e;border-radius:1px;"></div>Контур детали</div>
+        <div style="display: flex; align-items: center; gap: 6px;"><div style="width:12px;height:6px;background:#f97316;border-radius:1px;opacity:0.6;"></div>Ось вращения</div>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:var(--muted);display:flex;gap:20px;">
+        <span>Проходов всего: <strong id="viz-passes" style="color:var(--accent);">—</strong></span>
+        <span>Текущий слой: <strong id="viz-current" style="color:var(--accent2);">—</strong></span>
+        <span>∅ текущий: <strong id="viz-diam" style="color:var(--accent);">—</strong> мм</span>
+      </div>
+    </div>
+
+    <!-- COEFFICIENTS BREAKDOWN -->
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 16px;">
+      <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px;">Разбивка поправочных коэффициентов</div>
+
+      <div class="coeff-row">
+        <span style="width: 140px; color: var(--muted);">Базовый прогноз</span>
+        <div class="coeff-bar-wrap"><div class="coeff-bar" style="width:100%;background:#3b82f6;"></div></div>
+        <span style="width: 60px; text-align:right; color: var(--accent2);">19.0 дет</span>
+        <span style="width: 40px; text-align:right; color: var(--muted); font-size:10px;">×1.00</span>
+      </div>
+      <div class="coeff-row">
+        <span style="width: 140px; color: var(--muted);">ТИР станка (Тайвань→Тайвань)</span>
+        <div class="coeff-bar-wrap"><div class="coeff-bar" style="width:97%;background:#22c55e;"></div></div>
+        <span style="width: 60px; text-align:right; color: var(--green);">18.4 дет</span>
+        <span style="width: 40px; text-align:right; color: var(--green); font-size:10px;">×1.00</span>
+      </div>
+      <div class="coeff-row">
+        <span style="width: 140px; color: var(--muted);">Биение станка (+0.01 мм)</span>
+        <div class="coeff-bar-wrap"><div class="coeff-bar" style="width:90%;background:#eab308;"></div></div>
+        <span style="width: 60px; text-align:right; color: #eab308;">18.4 дет</span>
+        <span style="width: 40px; text-align:right; color: #eab308; font-size:10px;">×1.00</span>
+      </div>
+      <div class="coeff-row" style="border: none;">
+        <span style="width: 140px; color: var(--muted);">Ударная нагрузка (0–10)</span>
+        <div class="coeff-bar-wrap"><div class="coeff-bar" style="width:95%;background:#22c55e;"></div></div>
+        <span style="width: 60px; text-align:right; color: var(--green);">18.0 дет</span>
+        <span style="width: 40px; text-align:right; color: var(--green); font-size:10px;">×1.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div>
+    <!-- INPUT PARAMS RECAP -->
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 16px; margin-bottom: 16px; animation: slide-in 0.5s ease-out;">
+      <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;">Параметры расчёта</div>
+      <div style="font-size: 11px;">
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Пластина</span><span style="color: var(--text); font-size:10px;">CNMG 120408-PM</span>
+        </div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Сплав</span><span>GC4325</span>
+        </div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Материал</span><span>Сталь 45 (P)</span>
+        </div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Станок</span><span>Leadwell T-8 (TW)</span>
+        </div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Биение</span><span>0.01 мм</span>
+        </div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Vc / f / t</span><span>220 / 0.25 / 2.0</span>
+        </div>
+        <div style="padding: 5px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Удар</span><span style="color: var(--green);">0–10 (гладкое)</span>
+        </div>
+        <div style="padding: 5px 0; display: flex; justify-content: space-between;">
+          <span style="color: var(--muted);">Охлаждение</span><span style="color: var(--green);">С СОЖ</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CASE REFERENCE -->
+    <div class="case-ref" style="margin-bottom: 16px;">
+      <div style="font-size: 10px; color: var(--accent2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px;">
+        📋 Исторический кейс-аналог
+      </div>
+      <div style="font-size: 11px; color: var(--muted); margin-bottom: 6px;">
+        Кейс <strong style="color: var(--text);">«Вал-шестерня черновая»</strong>
+      </div>
+      <div style="font-size: 10px; color: var(--muted); line-height: 1.8;">
+        <div>Станок: <span style="color: var(--text);">Leadwell T-8</span></div>
+        <div>Биение: <span style="color: var(--text);">0.008 мм</span></div>
+        <div>Удар: <span style="color: var(--text);">0–10 (гладкое)</span></div>
+        <div>Факт. расход: <span style="color: var(--text);">19 деталей/кромка</span></div>
+        <div>V объём кейса: <span style="color: var(--text);">186 421 мм³</span></div>
+      </div>
+      <div style="margin-top: 10px; padding: 6px 8px; background: rgba(59,130,246,0.08); border-radius: 2px; font-size: 10px; color: var(--accent2);">
+        Совпадение: пластина + материал + ISO группа ✓
+      </div>
+    </div>
+
+    <!-- MANUAL OVERRIDE -->
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 14px; margin-bottom: 16px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+        <input type="checkbox" id="manual-check" onchange="toggleManual(this.checked)" style="accent-color: var(--accent);">
+        <label for="manual-check" style="font-size: 11px; cursor: pointer;">Ввести стойкость вручную</label>
+      </div>
+      <div id="manual-input-wrap" style="display: none;">
+        <div style="font-size: 10px; color: var(--muted); margin-bottom: 6px;">Стойкость кромки (мин чистого времени)</div>
+        <div style="display: flex; gap: 8px;">
+          <input type="number" id="manual-input" value="15" style="flex:1;background:var(--surface2);border:1px solid rgba(249,115,22,0.5);border-radius:2px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;padding:8px 12px;outline:none;" oninput="recalcManual(this.value)">
+          <button onclick="recalcManual(document.getElementById('manual-input').value)" style="padding:8px 12px;background:var(--accent);color:#000;border:none;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;border-radius:2px;">OK</button>
+        </div>
+        <div id="manual-result" style="margin-top: 8px; font-size: 10px; color: var(--muted);"></div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div style="font-size: 10px; color: var(--muted); text-align: center; padding: 8px; border: 1px solid rgba(249,115,22,0.15); border-radius: 2px; background: rgba(249,115,22,0.03); margin-bottom: 10px;">
+      🔒 Сохранение в базу — только для администратора
+    </div>
+    <button class="btn-new" onclick="location.href='contour.html'">← Новый расчёт</button>
+    <button class="btn-new" onclick="location.href='database.html'" style="margin-top: 6px;">→ База кейсов</button>
+  </div>
+</div>
+
+<script>
+// ─── DEMO PART DATA (in real app this comes from params.html via localStorage) ───
+const BILLET = { d: 100, l: 150 };
+const PRIMITIVES = [
+  { type: 'cyl',  d: 100, l: 10  },
+  { type: 'cone', dEnd: 60, l: 40 },
+  { type: 'cyl',  d: 60,  l: 70  },
+  { type: 'arc',  r: 15, dEnd: 50, lz: 26.18 },
+  { type: 'cyl',  d: 50,  l: 15  },
+];
+const CUT = { vc: 220, f: 0.25, t: 2.0, maxRpm: 3000 };
+
+// ─── BUILD SEGMENT LIST WITH CNC COORDS ───
+function buildSegs(prims) {
+  let curZ = 0, curX = 0;
+  const segs = [];
+  for (const p of prims) {
+    const zs = curZ, xs = curX * 2; // xs in diameter
+    if (p.type === 'cyl') {
+      curZ += p.l; curX = p.d / 2;
+      segs.push({ type:'cyl', zs, ze:curZ, ds:p.d, de:p.d });
+    } else if (p.type === 'cone') {
+      curZ += p.l; curX = p.dEnd / 2;
+      segs.push({ type:'cone', zs, ze:curZ, ds:xs, de:p.dEnd });
+    } else if (p.type === 'arc') {
+      curZ += p.lz; curX = p.dEnd / 2;
+      segs.push({ type:'arc', zs, ze:curZ, ds:xs, de:p.dEnd, r:p.r });
+    }
+  }
+  return segs;
+}
+
+// ─── CALC ALL PASSES ───
+function calcAllPasses(billetD, segs, vc, f, t, maxRpm) {
+  const passes = [];
+  let Dold = billetD;
+  while (true) {
+    const Dfact = Dold - 2 * t;
+    if (Dfact < 0) break;
+    // For each seg, find the cutting length at Dfact
+    const segLens = segs.map(seg => {
+      if (seg.type === 'cyl') {
+        return Dfact > seg.de ? (seg.ze - seg.zs) : 0;
+      } else if (seg.type === 'cone') {
+        const lo = Math.min(seg.ds, seg.de), hi = Math.max(seg.ds, seg.de);
+        if (Dfact >= hi) return seg.ze - seg.zs;
+        if (Dfact <= lo) return 0;
+        const dRange = seg.de - seg.ds;
+        if (Math.abs(dRange) < 0.001) return 0;
+        const Zcut = seg.zs + (Dfact - seg.ds) * (seg.ze - seg.zs) / dRange;
+        if (seg.ds > seg.de) return Math.max(0, Zcut - seg.zs);
+        return Math.max(0, seg.ze - Zcut);
+      } else { // arc
+        const Zcen = (seg.zs + seg.ze) / 2;
+        const Xcen = (seg.ds + seg.de) / 4;
+        const R = seg.r;
+        const dx = Dfact / 2 - Xcen;
+        const disc = R*R - dx*dx;
+        if (disc < 0) return (Dfact/2 > Xcen) ? (seg.ze - seg.zs) : 0;
+        const sq = Math.sqrt(disc);
+        const z1 = Zcen - sq, z2 = Zcen + sq;
+        const cl = Math.max(seg.zs, Math.min(seg.ze, z1));
+        const cr = Math.max(seg.zs, Math.min(seg.ze, z2));
+        return Math.max(0, cr - cl);
+      }
+    });
+    const Lsum = segLens.reduce((a, b) => a + b, 0);
+    if (Lsum <= 0) break;
+    passes.push({ Dold, Dfact, Lsum, segLens });
+    Dold = Dfact;
+  }
+  return passes;
+}
+
+const segs = buildSegs(PRIMITIVES);
+const allPasses = calcAllPasses(BILLET.d, segs, CUT.vc, CUT.f, CUT.t, CUT.maxRpm);
+document.getElementById('viz-passes').textContent = allPasses.length;
+
+// ─── CANVAS VISUALIZATION ───
+const canvas = document.getElementById('passes-canvas');
+// Set physical pixel size
+const VIZ_W = 900;
+const ROW_H = 14;    // px per pass row
+const PAD_L = 50;    // left pad (diameter labels)
+const PAD_R = 20;    // right pad
+const PAD_TOP = 28;  // for column header / detail label
+const PAD_BOT = 24;  // for Z axis label
+const VIZ_H = PAD_TOP + allPasses.length * (ROW_H + 2) + PAD_BOT;
+canvas.width = VIZ_W;
+canvas.height = VIZ_H;
+canvas.style.height = VIZ_H + 'px';
+
+let animFrame = -1;   // which pass is "active" during animation
+let animTimer = null;
+let animRunning = false;
+
+// Total Z length on screen
+const totalZ = Math.max(BILLET.l, segs.length ? segs[segs.length-1].ze : 1);
+
+function zToX(z) {
+  // map z [0..totalZ] → canvas x [PAD_L .. VIZ_W-PAD_R]
+  // Z=0 is RIGHT (CNC convention), Z=totalZ is LEFT
+  const drawW = VIZ_W - PAD_L - PAD_R;
+  return PAD_L + (1 - z / totalZ) * drawW;
+}
+
+function drawViz(highlightPass) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, VIZ_W, VIZ_H);
+
+  // ── Background
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, VIZ_W, VIZ_H);
+
+  // ── Z-axis tick marks (top)
+  ctx.font = '9px JetBrains Mono';
+  ctx.fillStyle = '#64748b';
+  ctx.textAlign = 'center';
+  const zTicks = 6;
+  for (let i = 0; i <= zTicks; i++) {
+    const z = (totalZ * i) / zTicks;
+    const x = zToX(z);
+    ctx.fillStyle = '#22282f';
+    ctx.fillRect(x, PAD_TOP, 1, VIZ_H - PAD_TOP - PAD_BOT);
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('-Z' + Math.round(z), x, 12);
+  }
+
+  // ── Segment boundary lines (vertical guides)
+  for (const seg of segs) {
+    const x0 = zToX(seg.zs);
+    const x1 = zToX(seg.ze);
+    ctx.strokeStyle = 'rgba(249,115,22,0.12)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(x0, PAD_TOP); ctx.lineTo(x0, VIZ_H - PAD_BOT); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // ── Draw each pass row
+  for (let pi = 0; pi < allPasses.length; pi++) {
+    const pass = allPasses[pi];
+    const y = PAD_TOP + pi * (ROW_H + 2);
+    const isHighlight = pi === highlightPass;
+    const isCompleted = highlightPass >= 0 && pi < highlightPass;
+
+    // Draw billet background for this row (full billet width)
+    const billetX0 = zToX(BILLET.l);
+    const billetX1 = zToX(0);
+    ctx.fillStyle = isHighlight ? '#1a2030' : '#131820';
+    ctx.fillRect(billetX0, y, billetX1 - billetX0, ROW_H);
+
+    // Draw each segment's cutting zone
+    let zCursor = 0;
+    for (let si = 0; si < segs.length; si++) {
+      const seg = segs[si];
+      const cLen = pass.segLens[si];
+      if (cLen <= 0) continue;
+
+      // The cut zone within this segment
+      // For cone: cut starts from zs (if ds>de) or from ze-cLen
+      let cutZs, cutZe;
+      if (seg.type === 'cyl') {
+        cutZs = seg.zs; cutZe = seg.ze;
+      } else if (seg.type === 'cone') {
+        if (seg.ds > seg.de) { cutZs = seg.zs; cutZe = seg.zs + cLen; }
+        else { cutZs = seg.ze - cLen; cutZe = seg.ze; }
+      } else { // arc
+        const Zcen = (seg.zs + seg.ze) / 2;
+        cutZs = Zcen - cLen / 2; cutZe = Zcen + cLen / 2;
+        cutZs = Math.max(seg.zs, cutZs); cutZe = Math.min(seg.ze, cutZe);
+      }
+
+      const cx0 = zToX(cutZe); // note reversed: higher Z → more left
+      const cx1 = zToX(cutZs);
+
+      if (isCompleted) {
+        // Already cut — show as slightly darker "removed material"
+        ctx.fillStyle = 'rgba(30,41,59,0.5)';
+      } else if (isHighlight) {
+        // Active pass — bright blue with glow
+        const grad = ctx.createLinearGradient(cx0, y, cx1, y);
+        grad.addColorStop(0, 'rgba(59,130,246,0.4)');
+        grad.addColorStop(0.3, 'rgba(59,130,246,0.95)');
+        grad.addColorStop(1, 'rgba(59,130,246,0.85)');
+        ctx.fillStyle = grad;
+        // Glow
+        ctx.shadowColor = '#3b82f6';
+        ctx.shadowBlur = 8;
+      } else {
+        // Future pass — faded blue tint
+        const alpha = 0.18 + (pi / allPasses.length) * 0.1;
+        ctx.fillStyle = `rgba(59,130,246,${alpha})`;
+      }
+      ctx.fillRect(cx0, y + 1, cx1 - cx0, ROW_H - 2);
+      ctx.shadowBlur = 0;
+    }
+
+    // ── Highlight: draw bright cutting line at active pass bottom
+    if (isHighlight) {
+      ctx.strokeStyle = 'rgba(59,130,246,1)';
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = '#3b82f6';
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.moveTo(zToX(BILLET.l), y + ROW_H);
+      ctx.lineTo(zToX(0), y + ROW_H);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // Tool position marker (right side — Z=0)
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(zToX(0), y + ROW_H / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ── Left axis: diameter label every 4 rows
+    if (pi % 4 === 0 || pi === allPasses.length - 1) {
+      ctx.font = '8px JetBrains Mono';
+      ctx.fillStyle = pi === highlightPass ? '#3b82f6' : '#445566';
+      ctx.textAlign = 'right';
+      ctx.fillText('∅' + Math.round(pass.Dfact), PAD_L - 4, y + ROW_H / 2 + 3);
+    }
+  }
+
+  // ── Draw PART CONTOUR overlay (green line, actual shape)
+  ctx.save();
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#22c55e';
+  ctx.shadowBlur = 4;
+  ctx.setLineDash([]);
+
+  // Build contour points (in pass-space: pi = which pass touches this X)
+  // Map each contour point to a "pass index" and "z coordinate"
+  function xToPi(xVal) {
+    // xVal in diameter → which pass index (floor)
+    return (BILLET.d - xVal) / (2 * CUT.t);
+  }
+
+  ctx.beginPath();
+  let firstPt = true;
+  // Start: Z=0, X=0 (right face of part, on axis)
+  // Contour goes left. Walk through primitives.
+  let contourZ = 0, contourX = 0;
+  const contourPts = [{ z: 0, x: 0 }];
+  for (const p of PRIMITIVES) {
+    if (p.type === 'cyl')  { contourZ += p.l; contourX = p.d; }
+    else if (p.type === 'cone') { contourZ += p.l; contourX = p.dEnd; }
+    else if (p.type === 'arc')  { contourZ += p.lz; contourX = p.dEnd; }
+    contourPts.push({ z: contourZ, x: contourX });
+  }
+
+  for (let ci = 0; ci < contourPts.length; ci++) {
+    const pt = contourPts[ci];
+    const px = zToX(pt.z);
+    const piIdx = xToPi(pt.x);
+    const py = PAD_TOP + piIdx * (ROW_H + 2) + ROW_H / 2;
+    if (firstPt) { ctx.moveTo(px, py); firstPt = false; }
+    else if (ci > 0 && PRIMITIVES[ci-1] && PRIMITIVES[ci-1].type === 'arc') {
+      // Approximate arc with several points
+      const prev = contourPts[ci-1];
+      const p2 = PRIMITIVES[ci-1];
+      const steps = 16;
+      for (let s = 1; s <= steps; s++) {
+        const tt = s / steps;
+        const iz = prev.z + (pt.z - prev.z) * tt;
+        const ix = prev.x + (pt.x - prev.x) * tt;
+        const arcBump = Math.sin(tt * Math.PI) * p2.r * 0.35;
+        const ipx = zToX(iz);
+        const ipiIdx = xToPi(ix - arcBump);
+        const ipy = PAD_TOP + ipiIdx * (ROW_H + 2) + ROW_H / 2;
+        ctx.lineTo(ipx, ipy);
+      }
+    } else {
+      ctx.lineTo(px, py);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // ── Orange axis line at bottom
+  const axisY = PAD_TOP + allPasses.length * (ROW_H + 2);
+  ctx.strokeStyle = 'rgba(249,115,22,0.5)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.moveTo(PAD_L, axisY);
+  ctx.lineTo(VIZ_W - PAD_R, axisY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '9px JetBrains Mono'; ctx.fillStyle = '#f9731688';
+  ctx.textAlign = 'left';
+  ctx.fillText('ОСЬ ВРАЩЕНИЯ  X=0', PAD_L + 4, axisY + 14);
+
+  // ── Z=0 marker (right edge)
+  ctx.fillStyle = '#f97316aa';
+  ctx.font = '9px JetBrains Mono'; ctx.textAlign = 'right';
+  ctx.fillText('Z=0 →', VIZ_W - PAD_R - 2, PAD_TOP - 6);
+
+  // ── Highlight pass info
+  if (highlightPass >= 0 && highlightPass < allPasses.length) {
+    const p = allPasses[highlightPass];
+    document.getElementById('viz-current').textContent = highlightPass + 1 + ' / ' + allPasses.length;
+    document.getElementById('viz-diam').textContent = p.Dfact.toFixed(2);
+  }
+}
+
+// ─── ANIMATION ───
+let animPass = -1;
+
+function drawStatic() {
+  // Draw all passes at once (no highlight)
+  drawViz(-1);
+}
+
+function toggleAnim() {
+  if (animRunning) {
+    clearInterval(animTimer);
+    animRunning = false;
+    document.getElementById('btn-play').textContent = '▶ СТАРТ';
+  } else {
+    if (animPass >= allPasses.length - 1) animPass = -1;
+    animRunning = true;
+    document.getElementById('btn-play').textContent = '⏸ ПАУЗА';
+    animTimer = setInterval(() => {
+      animPass++;
+      if (animPass >= allPasses.length) {
+        clearInterval(animTimer);
+        animRunning = false;
+        document.getElementById('btn-play').textContent = '▶ СТАРТ';
+        drawViz(-1); // final static state
+        return;
+      }
+      drawViz(animPass);
+    }, 80);
+  }
+}
+
+function resetAnim() {
+  clearInterval(animTimer);
+  animRunning = false;
+  animPass = -1;
+  document.getElementById('btn-play').textContent = '▶ СТАРТ';
+  document.getElementById('viz-current').textContent = '—';
+  document.getElementById('viz-diam').textContent = '—';
+  drawStatic();
+}
+
+// Initial draw
+drawStatic();
+
+// ─── MANUAL OVERRIDE ───
+function toggleManual(checked) {
+  document.getElementById('manual-input-wrap').style.display = checked ? '' : 'none';
+}
+
+function recalcManual(val) {
+  const minutes = +val;
+  const tRes = 4.53;
+  const pred = Math.floor(minutes / tRes);
+  document.getElementById('manual-result').textContent = `Прогноз: ${pred} деталей (${minutes} мин / ${tRes} мин/дет)`;
+  document.getElementById('forecast-num').textContent = pred;
+}
+</script>
+</body>
+</html>

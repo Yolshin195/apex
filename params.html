@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АПАЧИ — Параметры расчёта</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f; --surface: #111418; --surface2: #181c22;
+    --border: #22282f; --accent: #f97316; --accent2: #3b82f6;
+    --text: #e2e8f0; --muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; min-height: 100vh; }
+  body::before { content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(249,115,22,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(249,115,22,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; }
+  .title-font { font-family: 'Bebas Neue', sans-serif; }
+  .nav-item { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid transparent; transition: all 0.15s; cursor: pointer; }
+  .nav-item:hover, .nav-item.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .section-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 2px;
+    margin-bottom: 16px; overflow: hidden;
+  }
+  .section-header {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-letter {
+    width: 24px; height: 24px; background: var(--accent); color: #000;
+    font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; border-radius: 2px;
+  }
+  .section-body { padding: 16px; }
+
+  .inp {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 2px;
+    color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    padding: 8px 12px; outline: none; transition: border-color 0.15s;
+  }
+  .inp:focus { border-color: rgba(249,115,22,0.5); }
+  .inp-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; }
+
+  .select-row {
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .sel-btn {
+    padding: 6px 10px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; border-radius: 2px;
+  }
+  .sel-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(249,115,22,0.08); }
+  .sel-btn-blue.active { border-color: var(--accent2); color: var(--accent2); background: rgba(59,130,246,0.08); }
+
+  .toggle-group { display: flex; border: 1px solid var(--border); border-radius: 2px; overflow: hidden; }
+  .toggle-opt {
+    flex: 1; padding: 8px; text-align: center; font-size: 10px; letter-spacing: 0.08em;
+    text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace; color: var(--muted); background: transparent; border: none;
+  }
+  .toggle-opt.on { background: #22c55e22; color: #22c55e; }
+  .toggle-opt.off { background: #ef444422; color: #ef4444; }
+
+  .slider-wrap { position: relative; }
+  .impact-slider {
+    width: 100%; -webkit-appearance: none; appearance: none;
+    height: 4px; border-radius: 2px; outline: none; cursor: pointer;
+    background: linear-gradient(to right, #22c55e 0%, #eab308 33%, #f97316 66%, #ef4444 100%);
+  }
+  .impact-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px;
+    border-radius: 2px; background: var(--text);
+    border: 2px solid var(--accent); cursor: pointer;
+  }
+
+  .param-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+  .formula-box {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 2px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .formula-label { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .formula-val { font-size: 1.4rem; font-family: 'Bebas Neue', sans-serif; color: var(--accent); }
+
+  .btn-calc {
+    width: 100%; padding: 14px; background: var(--accent); color: #000;
+    border: none; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem;
+    letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; border-radius: 2px;
+  }
+  .btn-calc:hover { background: #fb923c; box-shadow: 0 0 30px rgba(249,115,22,0.4); }
+
+  .tier-btn {
+    flex: 1; padding: 8px 6px; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'JetBrains Mono', monospace; transition: all 0.15s; border-radius: 2px;
+    text-align: center;
+  }
+  .tier-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(249,115,22,0.08); }
+
+  .impact-labels {
+    display: flex; justify-content: space-between; font-size: 9px; color: var(--muted);
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav style="background: var(--surface); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1400px; margin: 0 auto; padding: 0 24px;">
+    <div style="display: flex; align-items: center; height: 48px; gap: 32px;">
+      <div style="display: flex; align-items: center; gap: 10px; cursor:pointer" onclick="location.href='index.html'">
+        <div style="width: 28px; height: 28px; background: var(--accent); display: flex; align-items: center; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 14L8 2L14 14H2Z" fill="#000"/></svg>
+        </div>
+        <span class="title-font" style="font-size: 1.4rem;">АПАЧИ</span>
+      </div>
+      <div style="display: flex; align-items: center; border-left: 1px solid var(--border); padding-left: 24px;">
+        <span class="nav-item" onclick="location.href='index.html'">Дашборд</span>
+        <span class="nav-item" onclick="location.href='contour.html'">Построитель</span>
+        <span class="nav-item active">Параметры</span>
+        <span class="nav-item" onclick="location.href='results.html'">Результаты</span>
+        <span class="nav-item" onclick="location.href='database.html'">База кейсов</span>
+      </div>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted);">
+        <span style="color: #22c55e;">✓ ШАГ 1</span>
+        <span>→</span><span style="color: var(--accent);">● ШАГ 2</span>
+        <span>→ ШАГ 3</span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div style="max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 1fr 1fr 340px; gap: 20px;">
+
+  <!-- COLUMN 1: TOOL + MACHINE -->
+  <div>
+    <div style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+      Блок А — Инструмент &nbsp;&nbsp; Блок Б — Оборудование
+    </div>
+
+    <!-- BLOCK A: TOOL -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-letter">А</div>
+        <div>
+          <div style="font-size: 12px; font-weight: 600;">Инструмент</div>
+          <div style="font-size: 10px; color: var(--muted);">Пластина и покрытие</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom: 12px;">
+          <div class="inp-label">Производитель инструмента</div>
+          <input class="inp" type="text" id="mfr" placeholder="Sandvik, Korloy, Pramet...">
+          <div style="display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap;">
+            <button class="sel-btn" onclick="fillMfr('Sandvik')">Sandvik</button>
+            <button class="sel-btn" onclick="fillMfr('Korloy')">Korloy</button>
+            <button class="sel-btn" onclick="fillMfr('Pramet')">Pramet</button>
+            <button class="sel-btn" onclick="fillMfr('Iscar')">Iscar</button>
+          </div>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <div class="inp-label">Артикул пластины (полный)</div>
+          <input class="inp" type="text" id="insert-art" placeholder="CNMG 120408-PM GC4325">
+          <div style="margin-top: 4px; font-size: 10px; color: var(--muted);">Регистр и пробелы нормализуются автоматически</div>
+        </div>
+        <div>
+          <div class="inp-label">Сплав / покрытие</div>
+          <input class="inp" type="text" id="grade" placeholder="GC4325, GC4415...">
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOCK B: MACHINE -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-letter" style="background: var(--accent2);">Б</div>
+        <div>
+          <div style="font-size: 12px; font-weight: 600;">Оборудование</div>
+          <div style="font-size: 10px; color: var(--muted);">Станок и жёсткость</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div style="margin-bottom: 12px;">
+          <div class="inp-label">ТИР станка (геополитический класс)</div>
+          <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+            <button class="tier-btn" id="tier-usa" onclick="setTier('usa')">🇺🇸 США/ЕС<br><span style="color:var(--accent)">1.02</span></button>
+            <button class="tier-btn active" id="tier-jpn" onclick="setTier('jpn')">🇯🇵 Япония<br><span style="color:var(--accent)">1.00</span></button>
+            <button class="tier-btn" id="tier-twn" onclick="setTier('twn')">🇹🇼 Тайвань<br><span style="color:#eab308">0.97</span></button>
+            <button class="tier-btn" id="tier-chn" onclick="setTier('chn')">🇨🇳 Китай<br><span style="color:#eab308">0.94</span></button>
+            <button class="tier-btn" id="tier-ussr" onclick="setTier('ussr')">🇷🇺 СССР/РФ<br><span style="color:#ef4444">0.90</span></button>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <div class="inp-label">Модель станка</div>
+            <input class="inp" type="text" id="machine-model" placeholder="Mazak QTN-200">
+          </div>
+          <div>
+            <div class="inp-label">Год выпуска</div>
+            <input class="inp" type="number" id="machine-year" placeholder="2018">
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <div class="inp-label">Биение шпинделя (мм)</div>
+            <input class="inp" type="number" id="runout" placeholder="0.01" step="0.001">
+          </div>
+          <div>
+            <div class="inp-label">Макс. обороты (об/мин)</div>
+            <input class="inp" type="number" id="max-rpm" placeholder="3000">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUMN 2: MATERIAL + CUTTING MODES -->
+  <div>
+    <div style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+      Блок В — Заготовка и материал &nbsp;&nbsp; Блок Г — Режимы
+    </div>
+
+    <!-- BLOCK V: MATERIAL -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-letter" style="background: #8b5cf6;">В</div>
+        <div>
+          <div style="font-size: 12px; font-weight: 600;">Заготовка и материал</div>
+          <div style="font-size: 10px; color: var(--muted);">Условия обработки</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <div class="inp-label">Марка материала</div>
+            <input class="inp" type="text" id="material" placeholder="Сталь 45, AISI 304...">
+          </div>
+          <div>
+            <div class="inp-label">Группа ISO</div>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+              <button class="sel-btn sel-btn-blue" id="iso-P" onclick="setISO('P')" style="border-color:rgba(249,115,22,0.5);color:var(--accent)">P</button>
+              <button class="sel-btn sel-btn-blue" id="iso-M" onclick="setISO('M')">M</button>
+              <button class="sel-btn sel-btn-blue" id="iso-K" onclick="setISO('K')">K</button>
+              <button class="sel-btn sel-btn-blue" id="iso-N" onclick="setISO('N')">N</button>
+              <button class="sel-btn sel-btn-blue" id="iso-S" onclick="setISO('S')">S</button>
+              <button class="sel-btn sel-btn-blue" id="iso-H" onclick="setISO('H')">H</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;">
+          <div>
+            <div class="inp-label">Состояние материала</div>
+            <div class="toggle-group">
+              <button class="toggle-opt on" id="tgl-raw" onclick="setHeat(false)">Сырая</button>
+              <button class="toggle-opt" id="tgl-hardened" onclick="setHeat(true)">Калёная</button>
+            </div>
+          </div>
+          <div>
+            <div class="inp-label">Охлаждение (СОЖ)</div>
+            <div class="toggle-group">
+              <button class="toggle-opt on" id="tgl-coolant-on" onclick="setCoolant(true)">С СОЖ</button>
+              <button class="toggle-opt" id="tgl-coolant-off" onclick="setCoolant(false)">Всухую</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="inp-label" style="margin-bottom: 8px;">Диапазон ударной нагрузки &nbsp; <span id="impact-val" style="color: var(--accent);">0–10 (гладкое точение)</span></div>
+          <input type="range" class="impact-slider" id="impact-slider" min="0" max="4" value="0" step="1" oninput="updateImpact(this.value)">
+          <div class="impact-labels">
+            <span>0–10</span>
+            <span>10–20</span>
+            <span>20–30</span>
+            <span>30–40</span>
+            <span>50+</span>
+          </div>
+          <div id="impact-desc" style="font-size: 10px; color: var(--muted); margin-top: 6px; padding: 6px 8px; background: var(--surface2); border-radius: 2px; border-left: 2px solid var(--accent);">
+            Абсолютно гладкое точение — нет прерываний контура
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOCK G: CUTTING MODES -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-letter" style="background: #22c55e;">Г</div>
+        <div>
+          <div style="font-size: 12px; font-weight: 600;">Режимы резания</div>
+          <div style="font-size: 10px; color: var(--muted);">Vc, f, t — входные параметры ядра</div>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="param-grid">
+          <div>
+            <div class="inp-label">Vc — Скорость (м/мин)</div>
+            <input class="inp" type="number" id="vc" placeholder="220" oninput="calcSpindle()">
+            <div style="font-size: 10px; color: var(--muted); margin-top: 4px;">рек: 180–250</div>
+          </div>
+          <div>
+            <div class="inp-label">f — Подача (мм/об)</div>
+            <input class="inp" type="number" id="feed" placeholder="0.25" step="0.01" oninput="calcSpindle()">
+            <div style="font-size: 10px; color: var(--muted); margin-top: 4px;">рек: 0.15–0.40</div>
+          </div>
+          <div>
+            <div class="inp-label">t — Глубина (мм/сторону)</div>
+            <input class="inp" type="number" id="depth" placeholder="2.0" step="0.1">
+            <div style="font-size: 10px; color: var(--muted); margin-top: 4px;">рек: 1.5–3.0</div>
+          </div>
+        </div>
+
+        <!-- Derived params -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;">
+          <div class="formula-box">
+            <div class="formula-label">Обороты n (об/мин) при ∅100</div>
+            <div class="formula-val" id="rpm-calc">—</div>
+            <div style="font-size: 9px; color: var(--muted); margin-top: 2px;">n = 1000·Vc / (π·D)</div>
+          </div>
+          <div class="formula-box">
+            <div class="formula-label">Минутная подача (мм/мин)</div>
+            <div class="formula-val" id="vf-calc">—</div>
+            <div style="font-size: 9px; color: var(--muted); margin-top: 2px;">Vf = n · f</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLUMN 3: SUMMARY + CALCULATE -->
+  <div>
+    <div style="font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);">
+      Сводка перед расчётом
+    </div>
+
+    <!-- CONTOUR SUMMARY (from previous step) -->
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 16px; margin-bottom: 16px;">
+      <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;">Контур детали (шаг 1)</div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11px;">
+        <span style="color: var(--muted);">Элементов</span>
+        <span style="color: var(--accent);">5</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11px;">
+        <span style="color: var(--muted);">∅ заготовки</span>
+        <span>100 мм</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11px;">
+        <span style="color: var(--muted);">L заготовки</span>
+        <span>150 мм</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 11px;">
+        <span style="color: var(--muted);">Типы прим.</span>
+        <span style="font-size: 10px;">ЦИЛ × 3 · КОН · ДУГ</span>
+      </div>
+      <button onclick="location.href='contour.html'" style="width:100%;margin-top:10px;padding:6px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;letter-spacing:0.08em;text-transform:uppercase;border-radius:2px;">← Изменить контур</button>
+    </div>
+
+    <!-- CURRENT PARAMS SUMMARY -->
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 16px; margin-bottom: 16px;">
+      <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;">Введённые параметры</div>
+      <div id="summary-lines" style="font-size: 10px; color: var(--muted);">
+        <div style="padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span>Инструмент</span><span id="s-insert" style="color: var(--text);">—</span>
+        </div>
+        <div style="padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span>ТИР станка</span><span id="s-tier" style="color: var(--text);">Япония</span>
+        </div>
+        <div style="padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span>Материал</span><span id="s-mat" style="color: var(--text);">—</span>
+        </div>
+        <div style="padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span>Группа ISO</span><span id="s-iso" style="color: var(--accent);">P</span>
+        </div>
+        <div style="padding: 4px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+          <span>Vc / f / t</span><span id="s-modes" style="color: var(--text);">—</span>
+        </div>
+        <div style="padding: 4px 0; display: flex; justify-content: space-between;">
+          <span>Удар / СОЖ</span><span id="s-cond" style="color: var(--text);">0–10 / СОЖ</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALCULATE BUTTON -->
+    <button class="btn-calc" onclick="doCalc()">
+      РАССЧИТАТЬ →
+    </button>
+
+    <div style="margin-top: 10px; font-size: 10px; color: var(--muted); text-align: center; line-height: 1.6;">
+      После расчёта откроется карточка результатов<br>с прогнозом стойкости пластины
+    </div>
+
+    <!-- NOTE -->
+    <div style="margin-top: 16px; padding: 10px; border: 1px solid rgba(249,115,22,0.2); border-radius: 2px; background: rgba(249,115,22,0.04);">
+      <div style="font-size: 10px; color: var(--accent); margin-bottom: 4px; letter-spacing: 0.08em;">АЛГОРИТМ ПОИСКА</div>
+      <div style="font-size: 10px; color: var(--muted); line-height: 1.6;">
+        1. Жёсткий фильтр по артикулу + материалу<br>
+        2. Расширение по группе ISO при отсутствии<br>
+        3. Режим каталога (15 мин стойкость) если база пуста
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let selectedTier = 'jpn';
+  let selectedISO = 'P';
+  let isHardened = false;
+  let hasCoolant = true;
+
+  const impactLabels = [
+    { val: '0–10', desc: 'Абсолютно гладкое точение — нет прерываний контура' },
+    { val: '10–20', desc: 'Лёгкие редкие удары — единичные пазы' },
+    { val: '20–30', desc: 'Средняя регулярная прерывистость' },
+    { val: '30–40', desc: 'Тяжёлый прерывистый рез — частые удары' },
+    { val: '50+', desc: 'Экстремальные ударные нагрузки / работа по тяжёлой корке' },
+  ];
+
+  const tierCoeffs = { usa: '1.02', jpn: '1.00', twn: '0.97', chn: '0.94', ussr: '0.90' };
+  const tierNames = { usa: 'США/Европа', jpn: 'Япония', twn: 'Тайвань', chn: 'Китай', ussr: 'СССР/РФ' };
+
+  function fillMfr(v) { document.getElementById('mfr').value = v; updateSummary(); }
+
+  function setTier(t) {
+    selectedTier = t;
+    ['usa','jpn','twn','chn','ussr'].forEach(k => document.getElementById('tier-'+k).classList.toggle('active', k===t));
+    updateSummary();
+  }
+
+  function setISO(iso) {
+    selectedISO = iso;
+    ['P','M','K','N','S','H'].forEach(k => {
+      const b = document.getElementById('iso-'+k);
+      b.style.borderColor = k===iso ? 'rgba(249,115,22,0.5)' : '';
+      b.style.color = k===iso ? 'var(--accent)' : '';
+      b.style.background = k===iso ? 'rgba(249,115,22,0.08)' : '';
+    });
+    document.getElementById('s-iso').textContent = iso;
+  }
+
+  function setHeat(v) {
+    isHardened = v;
+    document.getElementById('tgl-raw').className = 'toggle-opt ' + (v ? '' : 'on');
+    document.getElementById('tgl-hardened').className = 'toggle-opt ' + (v ? 'off' : '');
+  }
+
+  function setCoolant(v) {
+    hasCoolant = v;
+    document.getElementById('tgl-coolant-on').className = 'toggle-opt ' + (v ? 'on' : '');
+    document.getElementById('tgl-coolant-off').className = 'toggle-opt ' + (!v ? 'off' : '');
+  }
+
+  function updateImpact(v) {
+    const info = impactLabels[+v];
+    document.getElementById('impact-val').textContent = info.val;
+    document.getElementById('impact-desc').textContent = info.desc;
+    updateSummary();
+  }
+
+  function calcSpindle() {
+    const vc = +document.getElementById('vc').value;
+    const f = +document.getElementById('feed').value;
+    if (vc && f) {
+      const d = 100; // reference diameter
+      const n = Math.round(1000 * vc / (Math.PI * d));
+      document.getElementById('rpm-calc').textContent = n;
+      document.getElementById('vf-calc').textContent = Math.round(n * f);
+    }
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const art = document.getElementById('insert-art').value;
+    document.getElementById('s-insert').textContent = art || '—';
+    document.getElementById('s-tier').textContent = tierNames[selectedTier] + ' (' + tierCoeffs[selectedTier] + ')';
+    document.getElementById('s-mat').textContent = document.getElementById('material').value || '—';
+    document.getElementById('s-iso').textContent = selectedISO;
+    const vc = document.getElementById('vc').value;
+    const f = document.getElementById('feed').value;
+    const t = document.getElementById('depth').value;
+    document.getElementById('s-modes').textContent = vc && f && t ? `${vc}/${f}/${t}` : '—';
+    const sliderV = document.getElementById('impact-slider').value;
+    document.getElementById('s-cond').textContent = impactLabels[+sliderV].val + ' / ' + (hasCoolant ? 'СОЖ' : 'Всухую');
+  }
+
+  function doCalc() {
+    // Animate then navigate
+    const btn = document.querySelector('.btn-calc');
+    btn.textContent = 'РАСЧЁТ...';
+    btn.style.background = '#22c55e';
+    setTimeout(() => { location.href = 'results.html'; }, 800);
+  }
+
+  // Live update summary
+  ['insert-art','material','vc','feed','depth'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateSummary);
+  });
+</script>
+</body>
+</html>
